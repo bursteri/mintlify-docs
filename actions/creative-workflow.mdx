@@ -199,76 +199,17 @@ The configured upload limit is 5 MiB unless the deployment overrides it. Reusing
 
 Video assets can be read from the Meta creative library and used for ad duplication. New video upload execution is not supported in this release.
 
-## Manage creatives in the dashboard
-
-Workspaces with Launcher and Creatives enabled show **Launch** and **Creatives** as separate top-level items in the sidebar. If a workspace is not enabled for Launcher, the same `launcher_unavailable` boundary applies.
-
-### Organize with the Files tree
-
-The left panel displays the **Files** tree with two top-level views:
-
-- **All creatives** shows non-retired creatives and nested folders.
-- **Retired** holds retired creatives. Retired creatives appear only here and cannot be approved or reused.
-
-Folders support creating, renaming, deleting empty folders, and bulk moving creatives (up to 500 creatives per request; the dashboard chunks larger selections automatically). Moving folders is not supported.
-
-Folder rules and limits:
-
-- Names can be up to 100 characters, cannot be `.` or `..`, and cannot contain `/`, `\`, or control characters.
-- Sibling folder names must be unique case-insensitively.
-- Folder nesting supports up to depth 8, with a maximum of 1,000 folders per workspace.
-- Deleting a folder requires no subfolders and no live creatives; any retired creatives previously inside that folder stay in **Retired**.
-
-### Upload files, folders, and supported formats
-
-Add assets directly into the open folder by uploading files, uploading a local folder (which automatically creates or reuses matching subfolders within the depth and folder-cap limits), dragging and dropping, or choosing **Paste URLs**.
-
-- **Supported formats:** JPEG (`image/jpeg`), PNG (`image/png`), MP4 (`video/mp4`), and QuickTime MOV (`video/quicktime`), up to 4 GiB. WebM is not supported.
-- **Video inspection:** Dimensions (accounting for 90° and 270° rotation) and duration are read from the container. Malformed, audio-only, or zero-dimension videos are rejected.
-- **Deduplication:** Duplicate file bytes are not stored twice and remain in their existing folder.
-- **Initial status:** Uploads by a user with `update` permission are approved on arrival; otherwise they start as drafts.
-
-### Browse, inspect, and run bulk actions
-
-- Switch between **Gallery** and **Grid** table views (windowed 120-item scrolling), and search or sort the current view.
-- Open the full-screen viewer with its **Info** panel to inspect asset details. Missing or broken files show a `File unavailable` fallback.
-- Run bulk **Approve**, **Retire**, and **Delete** actions on selected creatives. Deleting removes stored Plainrouter files but leaves media already uploaded to Meta intact. Status changes are rate-limited to 120 requests per minute per user.
-
 ## Import creatives from a URL
 
-URL imports run asynchronously in the background after validation. A supported URL imports media into the workspace creative library and does not authorize a Meta write.
+In workspaces with creative intake enabled, vetted URL imports run asynchronously in the background. A supported URL imports media into the workspace creative library and does not authorize a Meta write.
 
-### Import over REST
+- **REST API:** `POST /api/v1/workspaces/{workspace}/admin/creatives/from-url` (`launch.creatives.store-from-url` write grant) returns `202 Accepted` with a `pending` `import` ID. Poll `GET /api/v1/workspaces/{workspace}/admin/creatives/imports/{import}` (`launch.creatives.show` grant) until `status` is `done` (`created` or `duplicate` with `creative`) or `failed` (`error.code` and `error.message`). Published SDK packages (`0.10.1`, `0.6.1`, `v0.4.1`, and `v0.7.1`) predate the `202` contract; use direct REST or MCP until the next SDK release.
+- **MCP:** Call `launch.creatives.store-from-url` with `url` to start the download, then re-call `launch.creatives.store-from-url` with `import_id` to read the result.
+- **Limits:** Up to 2 concurrent pending URL imports per workspace (`429` `url_fetch_busy`), a 30-minute download deadline (`url_fetch_timed_out`), and 30-day retention for finished imports. Submitted URLs are never echoed in responses, and access is re-checked before downloading (`url_fetch_failed`).
 
-Send `POST /api/v1/workspaces/{workspace}/admin/creatives/from-url` using a Workspace key with the `launch.creatives.store-from-url` write grant. Plainrouter returns `202 Accepted` with a `pending` `import` object containing `id`, `status`, `outcome`, `creative`, `error`, `created_at`, and `updated_at`. The submitted URL is never echoed in responses and is cleared once the import finishes.
+### Why can a creative URL be rejected?
 
-Poll `GET /api/v1/workspaces/{workspace}/admin/creatives/imports/{import}` with the `launch.creatives.show` read or write grant until `status` is:
-
-- `done`, with `outcome` set to `created` or `duplicate` and the resulting `creative` object.
-- `failed`, with `error.code` and `error.message`.
-
-<Note>
-  Published SDK packages (`0.10.1`, `0.6.1`, `v0.4.1`, and `v0.7.1`) predate the `202 Accepted` async import contract. Use direct REST calls or MCP until the next SDK release.
-</Note>
-
-### Import through MCP
-
-Call `launch.creatives.store-from-url` to start the queued download. The tool returns `pending` with `import.id`. Re-call `launch.creatives.store-from-url` with `import_id` to read the current status and final result; there is no separate MCP status tool.
-
-### Import in the dashboard
-
-Choose **Paste URLs** in **Creatives** to queue background downloads into the open folder. Active jobs appear as **Downloading** in the session **Uploads** menu (up to 2 concurrent per workspace). When a download finishes, the creative is placed in the open folder if that folder still exists. Navigating away stops browser polling without canceling the server job.
-
-### Limits and re-authorization
-
-- **Concurrency:** Up to 2 concurrent pending URL imports per workspace. Additional requests return `429` with `url_fetch_busy` and `Retry-After: 30` on REST and MCP, or `Retry-After: 5` in the dashboard.
-- **Timeout:** Downloads have a 30-minute deadline and fail with `url_fetch_timed_out` if exceeded.
-- **Retention:** Finished import records are retained for 30 days and return `404` afterward.
-- **Worker-time re-authorization:** When the worker starts, Plainrouter re-checks the grant, requester, and active Meta ad account. If any check is no longer valid, the import fails with `url_fetch_failed` without fetching the URL.
-
-## Why can a creative URL be rejected?
-
-Vetted URL intake requires a public HTTPS target that is globally routable. The hostname must be plain ASCII (internationalized domains must use `xn--` punycode) with no `%`-escapes. Its media response must be unencoded: `Content-Encoding` must be absent or `identity`. A compressed response is refused even when its URL or file extension looks valid. Serve the original media bytes and keep the existing URL, size, type, and workspace-availability checks; a supported URL does not authorize a Meta write.
+Vetted URL intake requires a public, globally routable HTTPS target with a plain-ASCII hostname (internationalized domains must use `xn--` punycode) and no `%`-escapes. Its media response must be unencoded (`Content-Encoding` absent or `identity`). A compressed response is refused even when its URL or file extension looks valid. Serve the original media bytes and keep the existing URL, size, type, and workspace-availability checks.
 
 ## Paused-copy invariant
 
