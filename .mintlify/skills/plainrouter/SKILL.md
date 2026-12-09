@@ -5,7 +5,7 @@ license: Proprietary
 compatibility: Requires a Plainrouter workspace and the credential or workspace-key tier required by the selected workflow. Public discovery does not authorize tool calls.
 metadata:
   product: Plainrouter
-  documentation_revision: "2026-11-26"
+  documentation_revision: "2026-12-09"
 ---
 
 # Use Plainrouter safely
@@ -23,7 +23,7 @@ eligible active accounts exist; use the internal Plainrouter ID, not Meta's exte
 
 The unauthenticated MCP and API sandbox is retired. API and MCP protocol requests return HTTP `410` with `sandbox_retired`; do not call `validate_sandbox_event` or generate sandbox keys. An HTML browser redirect from `/mcp/sandbox` to the product overview is not a tool connection. Public protocol discovery and catalog listing do not prove workspace access.
 
-Create a Plainrouter account and a Read Workspace key, or use supported OAuth sign-in. Store credentials through protected client configuration, never prompts. The issuing person must have a verified email; a pending email change keeps the current verified address and access until confirmation completes. Start with `list_workspaces` and a workspace installation read; confirm the returned workspace before account-specific work. A Write-authorized `dry_run_actions` call can preview supported changes against real state without creating a proposal or writing to Meta; it is not an anonymous simulation.
+Create a Plainrouter account and a Read Workspace key, or use supported OAuth sign-in. Store credentials through protected client configuration, never prompts. The issuing person must have a verified email; a pending email change keeps the current verified address and access until confirmation completes within 24 hours of approval from the current mailbox. Start with `list_workspaces` and a workspace installation read; confirm the returned workspace before account-specific work. A Write-authorized `dry_run_actions` call can preview supported changes against real state without creating a proposal or writing to Meta; it is not an anonymous simulation.
 
 Read [Connect an AI agent](https://plainrouter.com/docs/mcp/setup), [sandbox migration](https://plainrouter.com/docs/api/sandbox), and the [tool reference](https://plainrouter.com/docs/mcp/tools).
 
@@ -87,6 +87,8 @@ Revoking a Management key does not revoke workspace keys it issued.
 - Actions Tests and legacy Launcher Drive, import and `launcher.*` tools are
   retired. An older SDK method or stored grant cannot restore them.
 - Reuse the same idempotency key when retrying the same intent after a timeout.
+- On `database_busy` (`503` with `Retry-After: 5`), retry shortly; on `database_busy_partial` (`503` without `Retry-After`), check the current state before retrying because an earlier write already committed.
+- When importing creatives by URL through `launch.creatives.store-from-url`, start with `url` (plain ASCII/punycode HTTPS) to receive a `pending` `import.id`, then poll the same tool with `import_id` until `status` is `done` or `failed`. Published SDK packages predate the REST `202` async URL-import contract.
 - An approved batch can still be blocked before its first Meta write if the
   approving person loses permission. Inspect `approver_permission_revoked` and
   the receipt; do not replay an old approval as current authority.

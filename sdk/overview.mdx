@@ -10,7 +10,7 @@ Use an official Plainrouter SDK to send consented conversions from your server a
 
 No. Current published packages can still contain models or methods for retired Actions Tests, Legacy Launcher import and the sandbox. Those operations are removed from the current service; an SDK type or method cannot restore them. Check the [current tool availability](/mcp/tools#which-test-and-legacy-tools-are-retired), [Launcher migration](/launcher/import-draft-batch) and [sandbox migration](/api/sandbox) before reusing an older integration.
 
-The currently published SDK packages can lag newly released REST operations, including [reporting and audit exports](/api/report-exports). Check the live OpenAPI operation before choosing a client method; updating a credential does not generate a missing method in an installed package.
+The currently published SDK packages can lag newly released REST operations, including [reporting and audit exports](/api/report-exports). Check the live OpenAPI operation before choosing a client method; updating a credential does not generate a missing method in an installed package. In particular, the asynchronous `202` creative URL import flow (`POST /api/v1/workspaces/{workspace}/admin/creatives/from-url` and `GET /api/v1/workspaces/{workspace}/admin/creatives/imports/{import}`) requires direct REST requests or MCP (`launch.creatives.store-from-url`) until a newer SDK release is published.
 
 ## Choose your language
 

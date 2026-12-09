@@ -50,6 +50,7 @@ HTTP `200` confirms that the authenticated list request succeeded. Inspect the r
 | Destination testing | Set test mode and send a controlled test purchase | Check the connected Meta destination. These operations can change state or contact Meta. |
 | Delivery replay | Replay selected eligible failed deliveries | Retry retained payloads after fixing the destination problem. |
 | Reports | Reconciliation and Event Match Quality | Read stored conversion comparisons and matching reports. |
+| [Reporting exports](/api/report-exports) | Export journeys, channel costs, arrivals, audit events, and [Reporting-key flat tables](/api/reporting) | Read stored reporting and audit evidence with a Read, Write, or restricted Reporting Workspace key. |
 | Privacy | Delete user data | Request workspace-scoped deletion using the endpoint's documented identifiers. |
 
 Expand a group in the sidebar for its request fields, responses, and examples. Production operations use real workspace data; check each endpoint's side effects before sending a request.
@@ -77,3 +78,13 @@ If a client receives HTML or a sign-in redirect, inspect the original status, `C
 | Uncertain production write after a timeout | Retry the original event ID and payload, subject to continued consent eligibility. |
 
 See [conversion errors](/api/conversions#handle-errors), [consent warnings](/api/conversions#why-is-the-consent-capture-time-invalid) for the applicable details. Prefer an [official SDK](/sdk/overview) when you want typed operations in application code.
+
+## Transient database-busy responses
+
+When a PostgreSQL wait bound expires during a request, Plainrouter returns HTTP `503` with a structured error so clients can distinguish safe retries from partial writes:
+
+| Surface | Status and body | Headers | Next step |
+| --- | --- | --- | --- |
+| API JSON routes (no write committed) | `503` with `error.code: "database_busy"` | `Retry-After: 5` | Safe to retry after the delay, retaining the original idempotency key where applicable. |
+| API JSON routes (earlier write committed) | `503` with `error.code: "database_busy_partial"` | No `Retry-After` header | Inspect the resulting workspace state before retrying. |
+| OAuth endpoints (`/oauth2/token`, `/oauth2/device/code`) | `503` with `error: "temporarily_unavailable"` | `Cache-Control: no-store`, plus `Retry-After: 5` when safe to retry | Wait for `Retry-After` when present before retrying the token or device-code request. |

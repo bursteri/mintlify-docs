@@ -94,6 +94,15 @@ Built-in creative generation and rendering are retired. `list_templates`, `rende
 
 Uploaded-file and vetted-URL creative intake, Meta library reads and governed creative proposals retain their own permission, workspace-availability and policy checks. [Creative workflow](/actions/creative-workflow).
 
+### Workspace creative library tools
+
+Five advertised `launch.creatives.*` tools manage workspace creative assets, separate from live Meta library reads and governed Meta proposals:
+
+- **`launch.creatives.index` and `launch.creatives.show`**: Read-only list and detail tools for stored workspace creatives. MCP does not expose folder parameters.
+- **`launch.creatives.store`**: Upload a workspace creative as base64 bytes up to 5 MiB. Supported formats are JPEG, PNG, MP4, and QuickTime.
+- **`launch.creatives.store-from-url`**: Asynchronous queued download from a vetted plain-ASCII or punycode HTTPS URL (up to 2,048 characters, with optional `tags` and `source_ref`). Calling with `url` starts the download and returns `structuredContent.import` with `status: "pending"` and an `import.id`. Call `launch.creatives.store-from-url` again with `import_id` and no `url` to poll without starting a new download until `status` is `"done"` (`outcome: "created"` or `"duplicate"` with `creative`) or `"failed"` (`error.code` and `error.message`; unknown or other-workspace IDs return `import_not_found`). Workspaces allow up to 2 concurrent pending imports, enforce a 30-minute download deadline, retain finished imports for 30 days, and never echo the submitted URL. Follow [Creative workflow](/actions/creative-workflow) for full URL-intake rules.
+- **`launch.creatives.status`**: Update a stored workspace creative's status to `draft`, `approved`, or `retired`.
+
 ## Account-rule tools
 
 Follow [Meta ad account performance rules](/actions/account-rules) for disabled creation, complete definition inputs, explicit enabling, evaluation windows, pagination and troubleshooting. Rule reads accept Read or Write Workspace keys; writes require Write. The active grant must cover the corresponding `actions.rules.index`, `actions.rules.show`, `actions.rules.store` or `actions.rules.update` operation.
@@ -165,6 +174,13 @@ If prompts are missing from your client, confirm the production URL and refresh 
 A concurrent operation can return `workspace_lock_timeout` through MCP. Affected JSON HTTP routes return HTTP `503` with `Retry-After: 1`; the browser shows **The workspace is busy. Retry the operation shortly.** Wait before retrying and retain the original idempotency key for the same operation.
 
 A proposal can also fail with **The proposal could not be recorded. Retry.** MCP returns a tool error; affected HTTP routes return `503`, `error.code: "proposal_not_recorded"` and `Retry-After: 1`. No proposal is committed by that failed attempt. Retry the identical request with its original key after the delay. Do not interpret the failure as approval or queue a different proposal to bypass it. [HTTP failure reference](/api/actions#troubleshoot-a-request).
+
+MCP tool calls can also hit a database wait limit and return a tool error:
+
+- `database_busy`: The database wait limit expired before any write committed. Wait briefly, then retry the same call.
+- `database_busy_partial`: The database wait limit expired after an earlier write had already saved. Inspect the current workspace state before retrying.
+
+For corresponding REST `503` responses, see [Transient database-busy responses](/api/introduction#transient-database-busy-responses).
 
 ## Shared authorization and scope
 

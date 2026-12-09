@@ -29,7 +29,7 @@ window.plainrouter("consent", "open");
 
 This command opens the supported consent surface; it does not itself grant permission. Call it after the snippet loads and wire it to a visitor action. The fallback remains subject to its configured enablement and market policy. Set its banner and floating reopen options in [Signals → Install](/signals/install-pixel#can-i-enable-the-included-consent-banner). Use [Cookie scan](/signals/cookie-scan) to check unrelated pre-consent scripts, and [Consent choices](/signals/consent-choices) to read recorded decisions when available.
 
-If the workspace owner selects **Off — I handle consent myself**, manual opening and the floating Privacy settings button are disabled too. Stored decisions still apply. Follow the [website-snippet and vendor-tag migration steps](/signals/install-pixel#what-must-i-change-when-turning-the-banner-off); your CMP must provide defaults, saved choices, updates and withdrawal.
+If the workspace owner selects **Off, I handle consent myself**, manual opening and the floating Privacy settings button are disabled too. Stored decisions still apply. Follow the [website-snippet and vendor-tag migration steps](/signals/install-pixel#what-must-i-change-when-turning-the-banner-off); your CMP must provide defaults, saved choices, updates and withdrawal.
 
 For verification, use a fresh browser context: test full acceptance, rejection, a partial Customize choice, a returning saved choice and withdrawal. Check actual event requests and [destination delivery](/signals/connect-meta), not just whether a card appeared. A blocked config request or detected CMP without a decision can leave advertising events silent. Do not turn that unknown state into a grant.
 
@@ -264,7 +264,7 @@ Use an opaque non-empty string of at most 255 characters, or a safe integer. Avo
 
 ### How do I subscribe to the canonical visitor join key?
 
-For a custom first-party integration, an authorized workspace manager can enable **Connections → Visitor join key** and choose **Save visitor join key**. This optional setting is disabled by default. Register a callback before the existing event that will carry the grant:
+**Visitor join key** (order linking) on **Connections → Shopify** is not open for new enablement; only workspaces that previously enabled it still see the control so they can switch it off. In workspaces where the setting remains enabled, register a callback before the existing event that will carry the grant:
 
 ```js
 let currentJoinKey = null;
@@ -281,7 +281,7 @@ signalq("onJoinKey", result => {
 
 The callback receives `visitor_id`, the original full-grant `captured_at` and a local `revision`, or null on re-init, denial, withdrawal or other loss of eligibility. Keep its state temporary, clear downstream copies on null and handle repeated notifications idempotently. Registration itself sends no request; subscribing after an event waits for the next existing event response, with no cached-key replay.
 
-Release requires the workspace opt-in, an identity-serving first-party transport and full grants for all three purposes. Legitimate interest alone, partial consent, GPC or the shared identity-free tier cannot release a key. Collector enqueue acknowledgement is not proof that downstream core persistence or an order join completed.
+Release requires that existing workspace setting to remain enabled, an identity-serving first-party transport, and full grants for all three purposes. Legitimate interest alone, partial consent, GPC or the shared identity-free tier cannot release a key. Collector enqueue acknowledgement is not proof that downstream core persistence or an order join completed.
 
 The loaded API returns an unsubscribe function; the boot queue does not return that handle. Clear your own copies before unsubscribing. This generic callback does not install a Shopify bridge or configure order webhooks.
 

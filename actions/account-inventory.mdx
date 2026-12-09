@@ -21,6 +21,8 @@ Both tools require `account_id`: the internal Plainrouter account ID, not Meta's
 
 The page reads retained metrics. A displayed value can change while a fresh read or a submitted change is pending; the temporary display is not proof of a verified Meta result. Missing rows or displayed zero totals do not prove zero provider activity when synchronization is incomplete.
 
+In the **Ads** table and the ad edit sheet, each ad displays its Meta creative thumbnail from the hourly inventory sync. The browser loads thumbnails directly with `no-referrer` and falls back to a colored format icon tile when a thumbnail is unavailable or expired; thumbnail URLs are dashboard-only and are not exposed in REST or MCP responses. When no ad is delivering and the account has been idle for 26 or more hours after a fresh structure sync, the **Campaigns** header shows **Checked ... ago** to indicate that no active delivery produced new figures.
+
 ## Check Plainrouter ad-tag coverage
 
 `get_account_inventory` and `GET /api/v1/workspaces/{workspace}/admin/ad-accounts/{account_id}/inventory` expose `tag_coverage` for the bound inventory projection. Use a Read or Write Workspace key with `get_account_inventory`. This read combines tag states for currently visible mirrored ads with retained spend over the last seven complete account-local days, including metric ads no longer visible in that inventory.

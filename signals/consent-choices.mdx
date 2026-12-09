@@ -18,13 +18,13 @@ The report reads a rolling 180-day receipt window on every plan, separate from y
 
 | Field | Meaning |
 | --- | --- |
-| Decisions | Recorded decisions in the selected reporting scope, deduplicated by receipt ID. A later choice can be another decision. |
-| Analytics rate | Recorded Analytics grants divided by recorded decisions. |
-| Marketing rate | Recorded Marketing grants divided by recorded decisions. |
-| Location, Language | Breakdowns of recorded choices, not inferred preferences for visitors without a receipt. Location groups countries, US states and Canadian provinces/territories. |
-| Policy class | Independent recorded policy breakdown; **Policy not recorded** preserves older null history. A policy label is not a visitor grant. |
+| **Recorded choices** | Recorded decisions in the selected reporting scope, deduplicated by receipt ID. A later choice can be another decision. |
+| **Analytics grant rate** | Recorded Analytics grants divided by recorded choices. |
+| **Marketing grant rate** | Recorded Marketing grants divided by recorded choices. |
+| **Choices by country, state or province**, **Language** | Breakdowns of recorded choices, not inferred preferences for visitors without a receipt. **Choices by country, state or province** displays full English country names alongside US states and Canadian provinces/territories. |
+| Policy class (MCP and CSV) | Independent recorded policy breakdown returned in MCP `get_consent_rates` under `breakdowns.policy_class` and in CSV exports; it is no longer shown as a table on screen. **Policy not recorded** preserves older null history, and a policy label is not a visitor grant. |
 
-Use the dimension selector to compare recorded groups. Location and language breakdowns and daily series show the top 50 values by recorded choices; they may not represent every recorded value. Policy class is a separate breakdown, rather than a top-50 daily dimension. The recent-receipt table shows the latest 20 receipts, not the entire export.
+On **Signals**, **Consent choices** displays the three summary metrics (**Recorded choices**, **Analytics grant rate**, and **Marketing grant rate**), one **Grant rate per day** chart (without a split-by dropdown), and two breakdown tables: **Choices by country, state or province** and **Language**. Each breakdown shows 5 rows initially, with a **View all** or **View top 50** dialog covering up to the top 50 values by recorded choices; they may not represent every recorded value. **Recent receipts** appears as its own section on **Signals** showing the latest 10 receipts, not the entire export.
 
 Banner-version charts and dimension selection are retired. The `banner_version` field remains on individual receipts and in CSV exports as historical metadata. Current v4 copy records version `4`, separately from the saved-choice cookie format. This identifies the copy release; it does not record which mutable cookie inventory loaded or prove that a visitor opened it. A copy-version change does not grant consent or reinterpret an older saved choice.
 
@@ -34,11 +34,11 @@ Use the returned geography labels, including **US (state unknown)**, **CA (provi
 
 ## How do I inspect or export a receipt?
 
-1. Select the intended workspace and open **Dashboard**.
-2. Find **Consent choices**. Compare the overall rates with the daily trend and a location or language breakdown.
-3. Inspect the recent receipts or use the panel's CSV download for retained records in the reporting window. Export requires workspace access, independently of MCP credentials.
+1. Select the intended workspace and open **Signals**.
+2. Find **Consent choices**. Compare **Recorded choices**, **Analytics grant rate**, and **Marketing grant rate** with the **Grant rate per day** chart and the **Choices by country, state or province** and **Language** tables.
+3. Open **Recent receipts** on **Signals** to inspect the latest 10 receipts across 6 columns (**Received**, **Choice**, **Analytics**, **Marketing**, **Language**, and **Location**), or choose **Export receipts** to download retained records in the reporting window as CSV. Export requires workspace access, independently of MCP credentials.
 
-The CSV includes receipt ID, received and client timestamps, action, Analytics and Marketing choices, banner version, language, page hostname, country, nullable region, geography code/label and nullable policy class. It does not include visitor IDs, IP addresses, full page URLs or cookie values. Keep the exported records in your own controlled storage if you need them beyond the reporting window. Consent-receipt and arrival-comparison CSV downloads share limits of six requests per minute per person and six per workspace, with one active export per workspace. A concurrent export returns `429` with `Retry-After: 5`; honor the returned retry delay for rate limits too. Wait for the running download to finish before retrying. These are browser-session exports, not MCP export operations.
+The **Export receipts** CSV includes Receipt ID, received and client timestamps, action, Analytics and Marketing choices, Banner version, language, Site (page hostname), country, nullable region, geography code/label and nullable policy class. It does not include visitor IDs, IP addresses, full page URLs or cookie values. Keep the exported records in your own controlled storage if you need them beyond the reporting window. Consent-receipt and arrival-comparison CSV downloads share limits of six requests per minute per person and six per workspace, with one active export per workspace. A concurrent export returns `429` with `Retry-After: 5`; honor the returned retry delay for rate limits too. Wait for the running download to finish before retrying. These are browser-session exports, not MCP export operations.
 
 ## Can an AI assistant read consent choices?
 

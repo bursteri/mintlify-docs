@@ -344,6 +344,7 @@
             "group": "2026",
             "icon": "calendar-days",
             "pages": [
+              "changelog/2026-12",
               "changelog/2026-11",
               "changelog/2026-10",
               "changelog/2026-09",

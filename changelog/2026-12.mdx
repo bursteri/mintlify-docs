@@ -1,0 +1,29 @@
+---
+title: "December 2026"
+description: "Review queued creative URL imports, email-change expiry and sign-in rules, branded alert emails and Audit log security tabs released in December."
+rss: true
+---
+
+Customer-facing changes available in December. Read linked guides for prerequisites and verification.
+
+<Update label="December 6, 2026">
+  ## Queue creative URL imports across Dashboard, REST and MCP
+
+  **Changed** · Importing a creative from a vetted HTTPS URL now runs in the background. `POST /api/v1/workspaces/{workspace}/admin/creatives/from-url` returns HTTP `202` with a `pending` import ID instead of `201`, and `GET /api/v1/workspaces/{workspace}/admin/creatives/imports/{import}` reads the result (`pending`, `done` or `failed`, retained for 30 days). MCP `launch.creatives.store-from-url` returns a `pending` import and accepts `import_id` to poll status, and Dashboard **Paste URLs** tracks progress in the **Uploads** queue (up to 2 concurrent pending imports per workspace and a 30-minute download deadline). Published SDK packages predate this `202` contract; use direct REST or MCP until the next SDK release. [Import creatives from a URL](/actions/creative-workflow).
+
+  ## Expire approved email changes after 24 hours
+
+  **Changed** · Once you approve an email change from your current mailbox, confirm the new address within 24 hours. Resending the 60-minute confirmation link to the new address does not extend the 24-hour window, while the cancel link sent to your current mailbox stays valid until the change completes or is cancelled. Legacy unverified accounts without a pending email change confirm by signing in with an email code, and unlinked Google sign-ins require a Google-confirmed email address. [Manage account security](/reference/account-security#how-do-i-change-my-email-without-losing-access).
+</Update>
+
+<Update label="December 3, 2026">
+  ## Receive formatted Meta and connection alert emails
+
+  **Changed** · Daily Meta reconciliation summaries, EMQ drop notices, custom collection-domain alerts and destination attention emails now arrive as formatted HTML and plain-text messages. Daily Meta reconciliation emails skip days with no Meta event activity. [Review Signals health](/signals/health-and-performance) and [Meta connection troubleshooting](/signals/connect-meta#troubleshoot).
+</Update>
+
+<Update label="December 2, 2026">
+  ## Open Security log tabs inside Audit log
+
+  **Changed** · **My activity** and owner-only **Team security** now appear as tabs on the **Audit log** page beside **Plainrouter actions** and **Meta account changes**, replacing the separate **Settings → Security log** sidebar item. Direct `/security-log` and `/teams/{team}/security-log` URLs remain active, and security history stays separate from the workspace advertising audit chain. [Inspect Audit log](/actions/audit-log) and [review security history](/reference/account-security#where-can-i-inspect-sign-ins-and-security-changes).
+</Update>

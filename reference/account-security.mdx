@@ -10,12 +10,12 @@ Verify the email address on your Plainrouter account to use protected account ac
 
 An unverified email pauses protected web access, new mobile sign-in, MCP/agent access issued by that person, Management keys and Workspace keys. A pending email change keeps your current address and access active until the new address is confirmed. Unverified current addresses still require verification. A valid key string does not bypass the issuing person's verification or current role.
 
-On **Verify your email**:
+New email sign-ups verify their address through the emailed sign-in code.
 
-1. Open the verification message sent to the displayed address and follow its link while signed in to the intended account.
-2. If the address is wrong, choose **Change email**, enter the right address and choose **Save email**.
-3. For an expired or mismatched link, choose **Resend verification email** and use the new message for your current address. Resends are limited to six per hour per account; wait if the screen reports too many emails.
-4. Return to the intended page or retry the authorized client operation. Verification restores eligibility; it cannot restore an expired or revoked key or grant.
+- **Legacy unverified account with no pending email change:** Plainrouter no longer sends a standalone verification email. Choose **Sign in with email** on the verification screen (or in **Settings → Profile**) to sign in with an email code and confirm the address.
+- **Pending email change:** Plainrouter sends a **60-minute** confirmation link to the new address. Open the message while signed in to the intended account and follow its confirmation step. If the link expires or is missing, choose **Resend verification email** (up to six resends per hour per account). If the address is wrong, choose **Change email**, enter the right address, and choose **Save email**.
+
+After confirming the address, return to the intended page or retry the authorized client operation. Verification restores eligibility; it cannot restore an expired or revoked key or grant.
 
 Email verification does not grant access to another workspace or Meta ad account. A Signals **Server secret** remains a separate Conversion API credential; do not replace it with a Workspace key. [Choose the right credential](/api/authentication).
 
@@ -23,11 +23,16 @@ Email verification does not grant access to another workspace or Meta ad account
 
 Open **Settings → Profile**, choose **Edit** beside your email, and enter the new address. Approve the change from the message sent to your current mailbox, then verify the new address using the separate message sent there. Your current email and access remain active while confirmation is pending. If two-factor sign-in is enabled, complete **Confirm it's you** when asked.
 
+- **Current-mailbox approval:** The approval link sent to your current mailbox is single-use and expires in **60 minutes**. The **cancel link** in that message does **not** expire and stays valid until the change completes or is canceled.
+- **New-address confirmation window:** Once approved from your current mailbox, you have **24 hours** to confirm the new address. Each confirmation link sent to the new address expires in **60 minutes**, with up to six resends per hour. Resending sends only to the new address and does **not** extend the 24-hour approval window. After 24 hours, the pending change expires and must be started again from **Settings → Profile**.
+
 A link opens a confirmation page; use its confirmation action to complete the step. Opening a link alone is not confirmation. The profile identifies the pending stage and offers resend or cancel controls. A canceled or superseded link cannot finish a later request. Keep account links private and use the intended signed-in account when the page requests sign-in.
 
 ## How do I sign in or confirm a sensitive action?
 
 Use **Continue with Google** or **Continue with email**. The email flow sends a sign-in link and code that work in the requesting browser for ten minutes. Follow the message or choose **Enter code manually**. Request a fresh message when it expires; do not send a sign-in code to an agent or put it in an API bearer header.
+
+For an unlinked Google sign-in, Google must report the email address as confirmed. Otherwise Plainrouter returns to `/login` with `Google has not confirmed this email address. Sign in with your email instead.` Already-linked Google identities continue to sign in.
 
 Plainrouter no longer asks for an account password. For a sensitive action, **Confirm it's you** uses a fresh emailed code or, when two-factor sign-in is enabled, an authenticator code or recovery code. Follow the displayed method; the email sign-in code and authenticator code are different credentials.
 
@@ -66,8 +71,8 @@ Read the [public security policy](https://plainrouter.com/security) and its [sec
 
 ## Where can I inspect sign-ins and security changes?
 
-Open **Settings → Security log**. **My activity** shows your own sign-ins and account changes, including available device and IP details. The **Team** tab is available only to the team owner; it includes authorized team security history and an **Export CSV** control. Admin membership alone does not grant that owner-only access.
+Open **Audit log** from the sidebar and choose **My activity** or **Team security**. **My activity** is available to every signed-in user and shows your own sign-ins and account changes, including available device and IP details. **Team security** is available only to the team owner; it includes authorized team security history, filters, and an **Export CSV** control. Admin membership alone does not grant that owner-only access. Direct `/security-log` and `/teams/{team}/security-log` URLs remain active under **Audit log**.
 
-The team view can filter by event type, person, workspace and date range. Security history is retained for 13 months. CSV exports contain at most 50,000 event rows, with a notice when more match. They are limited to six per minute per owner and team; honor the displayed limit and use narrower filters for large histories. Downloaded files can contain account, device and address details, so store them privately. This security log is separate from the advertising Actions audit chain.
+The **Team security** view can filter by event type, person, workspace and date range. Security history is retained for 13 months. CSV exports contain at most 50,000 event rows, with a notice when more match. They are limited to six per minute per owner and team; honor the displayed limit and use narrower filters for large histories. Downloaded files can contain account, device and address details, so store them privately. This security log remains separate from the **Plainrouter actions** advertising audit chain and **Meta account changes** on the same page.
 
-Plainrouter also sends security emails for supported account and team access changes. Use the recorded event and current settings to investigate an unexpected change. Email delivery is not proof that every event was observed, and a notification does not grant an agent authority to change access.
+Plainrouter also sends security emails for supported account and team access changes. Invitations sent by the team owner themselves are logged in **Team security** without sending a self-notice email to the owner; invitations sent by an admin still notify the owner. Use the recorded event and current settings to investigate an unexpected change. Email delivery is not proof that every event was observed, and a notification does not grant an agent authority to change access.

@@ -4,7 +4,7 @@ sidebarTitle: "Health and troubleshooting"
 description: "Compare arrivals with Meta outbound clicks, interpret attributed Purchase counts, and troubleshoot reporting, match quality, and accepted deliveries."
 ---
 
-Open **Dashboard** to compare arrivals and paid-account performance with stored platform activity. Use **Signals** for installation, collection health, destination settings and cookie scans. Before the workspace's first arrival, Dashboard shows installation instructions instead of reports. Follow the [first-arrival checks](/signals/install-pixel#verify-the-installation) if you have already deployed the snippet.
+Open **Dashboard** to compare **Ad arrivals**, site-wide traffic breakdowns, and paid-account performance with stored platform activity. Open **Signals** for the two-cell **Collection** and **Delivery** status strip, Meta **Signal quality** (when an active Meta dataset is bound), **Consent choices**, **Privacy**, **Delivery and verification**, **Recent receipts**, and cookie scans. Before the workspace's first arrival, Dashboard shows installation instructions instead of reports. Follow the [first-arrival checks](/signals/install-pixel#verify-the-installation) if you have already deployed the snippet.
 
 Once reporting is available, use **Last 7 days**, **Last 30 days**, or **Last 90 days** to select a completed reporting window. The dates and timezone shown above the metrics define the actual period; retention can shorten it. **Today so far** is a separate, incomplete local-day count.
 
@@ -17,13 +17,15 @@ Select the Meta ad account on **Dashboard**. The account view combines retained 
 | Metric | Interpretation |
 | --- | --- |
 | Spend and Link clicks | Meta-reported figures for the selected account and period. |
-| Arrivals and Cost per arrival | Arrivals carrying that account's Plainrouter ad URL tags, and tagged-ad spend divided by those arrivals. |
+| **Ad arrivals** and Cost per arrival | Visits carrying that account's Plainrouter URL tags, and tagged-ad spend divided by those arrivals. |
 | Purchases, CPA and ROAS | Meta-reported figures beside eligible Plainrouter-observed purchases carrying an ad ID. Compare the two sources rather than treating them as identical attribution. |
 | Verified revenue and MER | Stripe-verified revenue across channels, net of refunds; MER divides that revenue by this ad account's spend. This does not attribute all revenue to the account. |
 
 Use the dates and account timezone shown for paid figures. The window can differ from the broader workspace report. Unknown or unavailable figures stay unknown; a dash is not zero.
 
 Dashboard formats money, counts, percentages and multiples using the displayed currency's conventions. EUR figures can use decimal commas; USD figures use decimal points. Formatting does not convert revenue into the ad account's currency or change the API's numeric units. Keep each currency separate when interpreting revenue and ratios.
+
+Under **Spend and traffic**, **Dashboard** also provides four configurable site-wide traffic cards showing the top 5 rows across all traffic Plainrouter counted: **Top sources** (empty referrers appear as `Direct / none`), **Top landing pages**, **Top countries**, and **Devices**. These traffic cards report complete days only: on the **Today** view they display **Shows complete days**, on a temporary read outage they display **Unavailable right now**, and when no rows exist they display **No data**.
 
 ### Save a Dashboard view
 
@@ -83,7 +85,7 @@ Use [`get_arrivals_comparison`](/mcp/tools#get_arrivals_comparison) with a produ
 | Why do Meta, GA4, or Plausible counts differ? | [Measurement differences](#why-numbers-differ) |
 | Did Meta accept a conversion? | [Delivery acceptance](#delivery-acceptance) and the [event trace](/api/conversions#how-do-i-confirm-meta-accepted-the-event) |
 | Why is Event Match Quality blank? | [EMQ states](#why-is-event-match-quality-blank) |
-| What does Meta recovery evidence show? | [Browser observations](#what-does-meta-recovery-evidence-show) |
+| What does Meta recovery evidence show? | [**Purchases the Meta pixel missed**](#what-does-meta-recovery-evidence-show) |
 | Is platform data fresh or missing? | [Platform read state](#platform-read-state) and [freshness](#measurement-freshness) |
 
 You need an active Signal for arrival collection and a connected Meta destination for platform and delivery diagnostics. Missing platform history does not mean zero activity.
@@ -106,11 +108,11 @@ Retry the read later and check [collection requests](/signals/install-pixel#veri
 
 ### Match quality
 
-**Event Match Quality** shows a stored Meta score and its capture date when available. A missing score is not zero. Follow the displayed notice if capture is pending, Meta returns no score, or the connection needs `ads_read` access. Match quality alone does not prove successful delivery or improved advertising results.
+When an active Meta dataset is bound, **Signals** displays **Signal quality** with **Server purchases**, **Event Match Quality**, and **Purchases the Meta pixel missed**. **Event Match Quality** shows a stored Meta score and its capture date when available. A missing score is not zero. Follow the displayed notice if capture is pending, Meta returns no score, or the connection needs `ads_read` access. Match quality alone does not prove successful delivery or improved advertising results.
 
 ## Arrivals vs platform-claimed clicks
 
-The **Arrivals and platform activity** panel compares observed arrivals with account-level Meta data for the displayed period.
+**Dashboard** displays the **Arrivals and platform activity** comparison and site-wide traffic cards alongside stored account-level Meta data for the displayed period, while MCP (`get_arrivals_comparison`, `get_performance`) and REST exports serve the same stored comparisons.
 
 | Metric | Meaning |
 | --- | --- |
@@ -153,16 +155,16 @@ Use `GET /api/v1/workspaces/{workspace}/admin/arrivals-comparison` with a Worksp
 
 ## How do I compare Meta-reported purchases?
 
-The Signals panel and the `purchases` block in [`get_arrivals_comparison`](/mcp/tools#get_arrivals_comparison) and [`get_performance`](/mcp/tools#get_performance) put two counts side by side:
+**Dashboard** and the `purchases` block in [`get_arrivals_comparison`](/mcp/tools#get_arrivals_comparison) and [`get_performance`](/mcp/tools#get_performance) put two counts side by side:
 
 | Count | What it measures |
 | --- | --- |
 | **Meta-reported purchases** | Meta's attributed `offsite_conversion.fb_pixel_purchase` count under the account attribution setting. |
 | **Plainrouter accepted server-side Purchases** | Non-test Meta-accepted deliveries for observed, joined, attributed `Purchase` events at this workspace's destination. |
 
-Connect the intended [Meta destination](/signals/connect-meta) and check the account timezone, attribution details, and returned `window_start_date` and `window_end_date`. The purchase window uses completed account-local days anchored to the latest stored purchase read; it can end earlier than the arrival window. It is not the UTC-day [Meta recovery panel](#what-does-meta-recovery-evidence-show).
+Connect the intended [Meta destination](/signals/connect-meta) and check the account timezone, attribution details, and returned `window_start_date` and `window_end_date`. The purchase window uses completed account-local days anchored to the latest stored purchase read; it can end earlier than the arrival window. It is not the UTC-day [**Purchases the Meta pixel missed** panel](#what-does-meta-recovery-evidence-show).
 
-A dash or `null` Meta total means evidence is unavailable or incomplete, not zero. Inspect `daily[].read_at` and the daily values to distinguish missing reads from reported zero. Missing account timezone makes this comparison unavailable. Opening Signals or requesting an MCP read does not refresh Meta data.
+A dash or `null` Meta total means evidence is unavailable or incomplete, not zero. Inspect `daily[].read_at` and the daily values to distinguish missing reads from reported zero. Missing account timezone makes this comparison unavailable. Opening **Dashboard**, **Signals**, or requesting an MCP read does not refresh Meta data.
 
 The accepted server-side count has its own availability check. `purchases.plainrouter_accepted_purchases` and its daily values are `null` when the account timezone is missing or invalid, no suitable workspace destination is available, no complete retained day remains, or part of the purchase window is outside retained delivery evidence. This includes an oldest day whose delivery records have begun retiring. A measured zero remains `0`; never replace a null with zero or add available days into a supposedly complete total. Dashboard shows unavailable values as a dash, and CSV exports label them **Unavailable** or **Not connected** as applicable.
 
@@ -197,7 +199,7 @@ Compare GA4 and Plausible using their own reports alongside Plainrouter. The pla
 
 ## Health states
 
-Account-scoped health remains available through [`get_signal_health`](/mcp/tools#get_signal_health). These diagnostic states are separate from the Signals overview's collection status.
+**Signals** opens with a two-cell **Collection** and **Delivery** status strip. Account-scoped health remains available through [`get_signal_health`](/mcp/tools#get_signal_health); these diagnostic states are separate from that status strip.
 
 | State | Meaning | What to do |
 | --- | --- | --- |
@@ -235,7 +237,7 @@ The daily rows in the stored performance response identify gateway-verified conv
 
 ## Why is Event Match Quality blank?
 
-**Event Match Quality** in Signals reads the latest stored Meta composite score for the workspace's active destination. A dash means the score is unavailable; it does not mean zero. Read the accompanying notice and UTC date before comparing scores.
+When an active Meta dataset is bound, **Signal quality** on **Signals** shows **Event Match Quality** from the latest stored Meta composite score for that destination. A dash means the score is unavailable; it does not mean zero. Read the accompanying notice and UTC date before comparing scores.
 
 | Display | Meaning and next step |
 | --- | --- |
@@ -277,23 +279,25 @@ The Signals screen also groups delivery problems by destination. Inspect the aff
 
 ## What does Meta recovery evidence show?
 
-The **Meta recovery** panel groups eligible server-side Meta `Purchase` deliveries by UTC day and separates their browser-pixel observations. It includes non-test, accepted deliveries for eligible observed, joined, attributed purchase events. It does not count identity-free arrivals or every purchase recorded in Plainrouter.
+When an active Meta dataset is bound, **Signal quality** on **Signals** shows **Purchases the Meta pixel missed** (formerly **Meta recovery**). It groups eligible server-side Meta `Purchase` deliveries by UTC day and separates their browser-pixel observations. It includes non-test, accepted deliveries for eligible observed, joined, attributed purchase events. It does not count identity-free arrivals or every purchase recorded in Plainrouter. Delivery records are kept for 90 days.
 
-Expand a day to inspect `event_id`, **Provenance**, `observed_browser`, and **Source**:
+Expand a day to inspect **Event ID**, **Recorded by**, **Seen by Meta pixel**, and **Checked by**:
 
-| Browser observation | Interpretation |
+| Seen by Meta pixel | Interpretation |
 | --- | --- |
-| **observed** | The snippet reported a browser-pixel observation. This is not a Meta attribution receipt. |
-| **not observed** | The snippet reported no browser-pixel observation. Server delivery does not prove the browser event would otherwise have been lost. |
-| **unknown** | No definite browser observation is available. Keep it separate from **not observed**. |
+| **Yes** (`observed`) | The snippet reported a browser-pixel observation. This is not a Meta attribution receipt. |
+| **No** (`not observed`) | The snippet reported no browser-pixel observation. Server delivery does not prove the browser event would otherwise have been lost. |
+| **Not checked** (`unknown`) | No definite browser observation is available. Keep it separate from **No** (`not observed`). |
 
-Daily totals can exceed the inspection list, which shows at most 100 events per day. These rows use UTC delivery-record dates; do not assume they align with the overview's local-day arrival windows.
+Daily totals can exceed the inspection list, which shows at most 100 events per day. These rows use UTC delivery-record dates; do not assume they align with the Dashboard's local-day arrival windows.
 
-For a disputed event, copy its non-secret `event_id`, open [its delivery trace](/api/conversions#how-do-i-confirm-meta-accepted-the-event), and compare the matching event in Meta Events Manager. Keep browser observation, server acceptance, and Meta reporting as separate evidence. An empty panel means no eligible delivery evidence is available for that period; it does not establish that the website had no purchases. These counts do not measure incremental conversions, recovered revenue, or a guaranteed performance improvement.
+For a disputed event, copy its non-secret **Event ID**, open [its delivery trace](/api/conversions#how-do-i-confirm-meta-accepted-the-event), and compare the matching event in Meta Events Manager. Keep browser observation, server acceptance, and Meta reporting as separate evidence. An empty panel means no eligible delivery evidence is available for that period; it does not establish that the website had no purchases. These counts do not measure incremental conversions, recovered revenue, or a guaranteed performance improvement.
 
 ## Diagnostics
 
 Use `get_signal_health` for account-scoped delivery, match-quality, and reconciliation diagnostics. An arrival proves collection but cannot satisfy every health check. A missing Meta destination, failed deliveries, missing snapshots, stale reports, and a reconciliation gap require different follow-up actions.
+
+Workspace notification emails for daily Meta reconciliation summaries, EMQ drops, and custom collection-domain attention arrive as formatted HTML and plain-text emails. Daily Meta reconciliation emails skip days with zero event activity, while webhook notifications continue sending JSON payloads.
 
 ## Measurement freshness
 

@@ -22,7 +22,7 @@ An identity-free arrival does not require a Meta connection and never triggers M
 
 ## Connect Meta for reporting
 
-Open **Connections → Meta Ads** and choose **Connect Meta**. This is the shared authorization entry for reporting and supported ad changes. The Signals overview also links to Connections.
+Open **Connections → Meta Ads** and choose **Connect Meta**. This is the shared authorization entry for reporting and supported ad changes. When no active Meta dataset is bound, **Signals** shows **Not sending to Meta** in its **Delivery** status cell with **Connect a Meta dataset** linking to `/connections/meta#meta-delivery` (read-only members see **No dataset connected.**).
 
 1. Complete Meta authorization for the intended assets.
 2. Under **Choose the Meta account to bind**, select **Business** and **Ad account**.
@@ -33,7 +33,7 @@ Signals reporting requires this workspace's account binding, an active Meta conn
 
 This reporting connection is separate from selecting a conversion destination. Connecting an ad account alone does not prove that a Pixel is configured or that conversions are being delivered.
 
-Connections has separate provider detail pages, including **Google Ads** and **Stripe**. Open **Signals** and use **Set up Signals** for a new installation or **Install** / **View install** to return to an existing one. Google Ads account-spend access is separate from conversion delivery; a connected account alone does not configure a conversion destination. Its available delivery controls are shown separately in Connections. Stripe records [verified Checkout revenue](/signals/track-events#verify-stripe-checkout-settlement). Use Signals to return to installation.
+**Connections** has separate provider cards, including **Meta Ads**, **Stripe**, and **Google Ads**. For workspaces without an existing Google Ads connection, **Google Ads** appears as a muted **Coming soon** card (already-connected workspaces keep access). Google Ads account-spend access is separate from conversion delivery; a connected account alone does not configure a conversion destination. Stripe records [verified Checkout revenue](/signals/track-events#verify-stripe-checkout-settlement). Open **Signals** and use **Set up Signals** for a new installation or **Continue install** / **View install** to return to an existing one.
 
 ### Who can connect or change an ad account?
 
@@ -75,7 +75,7 @@ Reconnecting requests missing delivery permissions again. If delivery reports `m
 
 <Steps>
   <Step title="Open Meta setup">
-    Open [Connections](https://plainrouter.com/connections) for the selected workspace and open **Meta Ads** to find **Meta delivery**. Website setup opens Install first; connecting Meta remains optional for arrival collection.
+    Open [Connections](https://plainrouter.com/connections) for the selected workspace and open **Meta Ads** to find **Meta delivery** (or follow **Connect a Meta dataset** from the **Delivery** status cell on **Signals** to `/connections/meta#meta-delivery`). Read-only members see **No dataset connected.** when no Meta dataset is bound. Website setup opens Install first; connecting Meta remains optional for arrival collection.
   </Step>
   <Step title="Authorize Meta">
     If Meta is not connected, complete the [shared authorization and asset selection](#connect-meta-for-reporting) first. Then grant access to the intended dataset when requested.
@@ -174,6 +174,8 @@ Use the [grant table](#how-do-i-interpret-the-meta-grant) to decide whether to r
 - Confirm you are inspecting the connected dataset and a conversion event, not an arrival.
 
 ### Server delivery needs attention
+
+When a destination needs attention, Plainrouter sends a formatted email once when the problem starts, linking to **Connections** and showing any expiry date (UTC) and held conversions count.
 
 Start with the [worked event trace](/api/conversions#read-a-failed-delivery-trace). `queued`, `sent`, and `retrying` are pending; let delivery complete before taking further action. For `failed:auth`, [reconnect the intended assets](#refresh-available-assets), then [replay the eligible delivery](/api/conversions#how-do-i-replay-a-failed-delivery) using its numeric delivery ID.
 
