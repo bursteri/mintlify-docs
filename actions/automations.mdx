@@ -20,11 +20,25 @@ Budget changes use a percentage from 1–50, with a ceiling for raises or a floo
 
 ## Read checks and missing evidence
 
-Open the automation to inspect its current revision, state, recent checks, reasons and resulting actions. Saving a definition makes no immediate Meta change. Turning it on schedules later checks; it does not establish that a condition passed or a write landed.
+Open the automation to inspect its current revision, state, lifetime track record, recent checks, reasons and resulting actions. Saving a definition makes no immediate Meta change. Turning it on schedules later checks; it does not establish that a condition passed or a write landed.
 
 Arrival and conversion conditions need Plainrouter URL-tag evidence covering the relevant window. Recent or missing tags, incomplete reads and unavailable measurements can prevent a decision. Conversion conditions use qualified, verified conversions. Missing values are not zero. Check [tag coverage](/actions/account-inventory#check-plainrouter-ad-tag-coverage) and [conversion choices](/signals/conversions) before relying on a low count.
 
-Follow resulting actions through their receipts and exact provider verification. A successful check or a matching condition is not proof of a completed provider write or improved performance. A newly raised automation alert queues an email to the team owner; use the automation's displayed reason and history to investigate.
+When an automation checks arrivals or conversions and recent visits or conversions are still arriving, Plainrouter waits with `intake_catching_up` (for `today`, when intake lag exceeds 30 minutes).
+
+### Delayed checks, missed slots and alerts
+
+Not-ready checks (`intake_catching_up`, `window_not_settled`, `meta_coverage_stale`, and `meta_coverage_unavailable`) automatically retry every **15 minutes** within the slot's grace window without tripping failure alerts early.
+
+Late checks can still run up to the next scheduled slot, capped at 6 hours. Unclaimed missed slots are recorded as `not_run` with reason `slot_missed`, bounded to 7 days or 48 slots per claim.
+
+Plainrouter emails the team owner when consecutive failed slots reach the threshold for the schedule: **3** for hourly automations, **2** for every 6 hours, and **1** for daily or specific-time schedules. Use the automation's displayed reason and check history to investigate.
+
+### Track record and outcome checks
+
+Each automation keeps a continuous lifetime **track record** showing how many runs acted, had nothing to do, failed, or missed a slot, alongside total changes made, changes undone by Plainrouter, and changes edited outside Plainrouter. Individual check history is purged after 90 days, while the lifetime track record is preserved and also returned by `actions.automations.show`.
+
+Follow resulting actions through their receipts and exact provider verification. A successful check or a matching condition is not proof of a completed provider write or improved performance. Landed `pause`, `resume`, `increase_budget`, and `decrease_budget` automation changes are judged over the three complete account-local days after the change; these outcomes are recorded for review and never create automatic inverse proposals. See [later performance outcomes](/actions/review-proposals#how-are-later-performance-outcomes-checked).
 
 ## Author through MCP
 
@@ -35,7 +49,7 @@ All seven tool names start with `actions.automations.`. Use the suffix below to 
 | Tool suffix | Purpose |
 | --- | --- |
 | `list` | List account automations. |
-| `show` | Read a definition and its revisions. |
+| `show` | Read a definition, its revisions, and its lifetime track record. |
 | `checks` | Inspect stored checks and their results. |
 | `create` | Save a new automation **off**. |
 | `update` | Save a revision using `expected_revision_id`. |

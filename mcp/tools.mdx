@@ -4,7 +4,7 @@ sidebarTitle: "MCP tool reference"
 description: "Use Plainrouter MCP tools for Signals reads, governed proposals, account rules, Actions receipts, workspace grants and authenticated diagnostics."
 ---
 
-Plainrouter MCP server version `0.4.2` provides Signals reads and governed Actions tools. Legacy `launcher.*` tools and Actions Tests are retired. Use MCP discovery to check the tools available on your connection. Account-scoped tools use an eligible account in the workspace key's scope. Older account-bound keys retain their binding.
+Plainrouter MCP server version `0.4.3` publishes 53 tools for Signals reads and governed Actions. Legacy `launcher.*` tools and Actions Tests are retired. Use MCP discovery to check the tools available on your connection. Account-scoped tools use an eligible account in the workspace key's scope. Older account-bound keys retain their binding.
 
 For credentials covering several workspaces, call `list_workspaces` and pass the selected `workspace_id` on each workspace-scoped tool call. The examples below can omit it only for a single-workspace credential. [Workspace selection](/mcp/workspace-tokens#how-does-workspace-selection-work) and account selection are separate checks.
 
@@ -34,14 +34,14 @@ For live creative assets, associated ads and performance scans, use the [separat
 
 The [published server card](https://plainrouter.com/.well-known/mcp/server-card.json) and MCP discovery expose `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`. These describe effects for the client; they do not grant authority or replace Plainrouter policy. A tool that saves feedback, a rule, a diagnostic or a proposal writes Plainrouter state even when it makes no Meta change. An idempotent tool can still write, and a read-only tool can contact Meta, as `get-creative-library` does. Check the specific tool, grant and approval requirements before calling it.
 
-The server version is separate from the MCP protocol revision. For custom clients, see the [stateless discovery and request-header requirements](/mcp/setup#which-mcp-protocol-should-my-client-use). MCP App support is advertised under `capabilities.extensions["io.modelcontextprotocol/ui"]` in the [server card](https://plainrouter.com/.well-known/mcp/server-card.json).
+The server version is separate from the MCP protocol revision. For custom clients, see the [stateless discovery and request-header requirements](/mcp/setup#which-mcp-protocol-should-my-client-use). In the [server card](https://plainrouter.com/.well-known/mcp/server-card.json), the server advertises MCP App support under `capabilities.extensions["io.modelcontextprotocol/ui"]` and three built-in agent skills under `capabilities.extensions["io.modelcontextprotocol/skills"]`: `get-ad-account-context`, `verify-signal-ingestion`, and `propose-governed-ad-actions` (at `skill://<name>/SKILL.md`), accessible through `skills/list`, `skills/get`, `resources/list`, and `resources/read`.
 
 | Tool | Type | Purpose |
 | --- | --- | --- |
 | `list_workspaces` | Read-only, idempotent | List the execution credential's authorized workspaces and effective tiers. |
 | `get_cookie_scan` | Read-only, idempotent | Read retained pre-consent scan findings; does not start a scan. |
 | `get_consent_rates` | Read-only, idempotent | Read recorded Analytics and Marketing choices and recent receipts. |
-| `get_install_instructions` | Read-only, idempotent | Read managed-hostname installation material and stored first-arrival state. |
+| `get_install_instructions` | Read-only, idempotent | Read browser installation material (shared collector or optional own subdomain) and stored first-arrival state. |
 | `get_conversion_journeys` | Read-only, idempotent | Read retained journey credit and separate Meta claims; [guide](/signals/conversion-journeys). |
 | `get_monthly_statements` | Read-only, idempotent | Read frozen month/version totals, hashes and coverage; [guide](/signals/records-and-statements). |
 | `get_cac_by_channel` | Read-only, idempotent | Compare stored spend with earned conversions by currency; [guide](/signals/conversion-journeys#how-do-i-read-cost-per-earned-conversion). |
@@ -63,6 +63,7 @@ The server version is separate from the MCP protocol revision. For custom client
 | `get_action_policy` | Read-only, idempotent | Read current policy or effective defaults without creating it. |
 | `dry_run_actions` | Policy preview; may read provider state | Evaluate a proposed batch without saving or executing it. Requires Write access. |
 | `propose-actions` | Idempotent write to Plainrouter | Submit an evidence-backed proposal governed by the selected Ask, Custom or Full mode. |
+| `actions.undo` | Idempotent write to Plainrouter | Propose a governed undo of one landed status, daily budget, or creation/duplication action. |
 | `actions.rules.list` | Read-only | List stored account rules and recent evaluation results. |
 | `actions.rules.show` | Read-only | Inspect one rule, immutable revisions and recent runs. |
 | `actions.rules.create` | Configuration write | Store a disabled performance rule; no inline evaluation or Meta write. |
@@ -74,7 +75,7 @@ The server version is separate from the MCP protocol revision. For custom client
 
 ## Automations tools
 
-`actions.automations.list`, `actions.automations.show` and `actions.automations.checks` read stored automations and results. `actions.automations.create`, `actions.automations.update`, `actions.automations.turn-on` and `actions.automations.turn-off` manage configuration. They do not write to Meta inline. Ask refuses agent create/update/turn-on; Full permits admitted authoring and Custom checks explicit permissions. Existing enabled runs have their own authorization. Read the [Automations guide](/actions/automations#author-through-mcp) before calling a write tool.
+`actions.automations.list`, `actions.automations.show` (including the automation's lifetime `track_record`), and `actions.automations.checks` read stored automations and results. `actions.automations.create`, `actions.automations.update`, `actions.automations.turn-on` and `actions.automations.turn-off` manage configuration. They do not write to Meta inline. Ask refuses agent create/update/turn-on; Full permits admitted authoring and Custom checks explicit permissions. Existing enabled runs have their own authorization. Read the [Automations guide](/actions/automations#author-through-mcp) before calling a write tool.
 
 ## Which test and legacy tools are retired?
 
@@ -147,13 +148,14 @@ The unauthenticated sandbox and `validate_sandbox_event` are retired. Old sandbo
 
 ## Built-in Signals prompts
 
-The production server publishes three reusable prompts. They have no arguments and return static instructions for the client to follow; retrieving a prompt does not run its tool, inspect your workspace data, install code, or change an ad.
+The production server publishes four reusable prompts. They return static instructions for the client to follow; retrieving a prompt does not run its tool, inspect your workspace data, install code, or change an ad. The first three take no arguments; `parallel_run_readout` accepts an optional `started_on` date.
 
 | Prompt name | Display title | Intended workflow |
 | --- | --- | --- |
 | `install_the_count` | Install the count on my site | Call `get_install_instructions`, show the returned DNS record and snippet exactly, and report first-arrival state. If no arrival has been seen, check DNS, then the snippet. |
 | `claimed_vs_counted` | Compare Meta outbound clicks with counted arrivals | Call `get_arrivals_comparison` with `days: 7`; present counts, the numeric difference, and the returned historical-click caveat without turning them into rates or shares. If empty, say so and stop. |
 | `signal_health` | Is my count healthy | Call `get_signal_health` and explain the reported diagnostics without adding an estimate. |
+| `parallel_run_readout` | Compare a parallel run | Optional `started_on` (`YYYY-MM-DD`, defaults to 21 days ago UTC, valid 0–90 days ago). Call `get_cac_by_channel` with `level: "campaign_id"` and `conversion_kind: "purchase"` to compare Meta's claimed purchases against Plainrouter's counted purchases campaign by campaign. |
 
 Choose a prompt from your MCP client's prompt selector, where supported. Custom clients use `prompts/list` to discover names and `prompts/get` to retrieve a message. For example, the `params` object for `prompts/get` is:
 
@@ -163,9 +165,11 @@ Choose a prompt from your MCP client's prompt selector, where supported. Custom 
 }
 ```
 
+For `parallel_run_readout`, you can also include `"arguments": { "started_on": "YYYY-MM-DD" }`.
+
 Use the normal [protocol headers and request metadata](/mcp/setup#which-mcp-protocol-should-my-client-use). Prompt listing is public; production `prompts/get` requires a valid workspace key. The response contains one user-role text message.
 
-After loading a prompt, the tool call still needs its own active grant and permissions. `install_the_count` inherits the managed-hostname-only limitation; it cannot supply same-origin forwarding material. `signal_health` needs the eligible account selection required by `get_signal_health`. The [published server card](https://plainrouter.com/.well-known/mcp/server-card.json) lists the prompt names and titles.
+After loading a prompt, the tool call still needs its own active grant and permissions. `install_the_count` cannot supply same-origin forwarding material. `signal_health` needs the eligible account selection required by `get_signal_health`. The [published server card](https://plainrouter.com/.well-known/mcp/server-card.json) lists the prompt names and titles.
 
 If prompts are missing from your client, confirm the production URL and refresh discovery. A client without a prompt selector can still run the referenced tools directly. If a tool requires approval, report that requirement and stop for the human decision.
 
@@ -184,7 +188,7 @@ For corresponding REST `503` responses, see [Transient database-busy responses](
 
 ## Shared authorization and scope
 
-Signals read tools require an active principal with `ad-account.read`. `verify_signal_ingestion` requires `signals.verify`. `propose-actions` and `dry_run_actions` require `actions.propose`. Creative-library reads require `creative.read`. Creative proposal tools require both `creative.write` and `actions.propose`.
+Signals read tools require an active principal with `ad-account.read`. `verify_signal_ingestion` requires `signals.verify`. `propose-actions`, `dry_run_actions`, and `actions.undo` require `actions.propose`. Creative-library reads require `creative.read`. Creative proposal tools require both `creative.write` and `actions.propose`.
 
 Clients authenticate with a role-capped [workspace execution token](/mcp/workspace-tokens). A **Read** token derives the read scopes. **Write** keys also derive the proposal scopes. New keys offer Read and Write; older Admin-tier keys retain their existing role and grant checks. Management keys and OAuth management credentials cannot authenticate to the MCP server.
 
@@ -223,7 +227,7 @@ On `status: "available"`, read `window_days`, `since`, `until`, `summary`, `dail
 
 ## `get_install_instructions`
 
-Read the authorized workspace's managed-hostname installation material without provisioning a hostname, changing DNS, or sending a test event. With a single-workspace credential, this production-only tool accepts an empty arguments object. For multiple workspaces, pass the selected `workspace_id` instead:
+Read the authorized workspace's installation material without provisioning a hostname, changing DNS, or sending a test event. With a single-workspace credential, this production-only tool accepts an empty arguments object. For multiple workspaces, pass the selected `workspace_id` instead:
 
 ```json
 {}
@@ -234,17 +238,19 @@ Use a Read or Write workspace key with an active grant for `get_install_instruct
 | Field | Meaning |
 | --- | --- |
 | `workspace` | Workspace `id` and `name`; confirm these before installing. |
+| `collection` | `"shared"` (default DNS-free collection on `cname.plainrouter.app`) or `"own_subdomain"` (optional custom subdomain upgrade). |
 | `publishable_key` | Browser key for this workspace, not its server secret. |
-| `hostname`, `hostname_status` | Stored managed hostname and its status; either can be `null` before setup. |
-| `cname` | DNS record with `type`, `name`, `target`, and `value` (an alias of `target`), or `null` when unavailable. |
-| `snippet` | Generated browser snippet, or `null` until the managed hostname is active and held by the edge. |
+| `hostname`, `hostname_status` | Stored custom subdomain and its status when configured; either can be `null` on `"shared"` collection. |
+| `cname` | Optional own-subdomain upgrade DNS record with `type`, `name`, `target`, and `value` (an alias of `target`), or `null` when unavailable. Not required before installing on `"shared"`. |
+| `snippet` | Ready browser snippet returned immediately on `cname.plainrouter.app` without waiting for DNS, or on your active custom subdomain when `collection` is `"own_subdomain"`. |
+| `identify` | Identity-support status: `needs_own_subdomain` on `"shared"` and `available` on `"own_subdomain"`. |
 | `first_arrival` | Whether Plainrouter has stored the workspace's first qualifying arrival. |
 | `saas`, `saas_steps` | Ordered signup/Stripe setup guidance and owner handoffs. Respect a pending recipe step; current browser command support is documented separately. |
 | `saas_verification` | Separate `setup_ready` and `live_verified` evidence, facts, window and quality gaps. |
 
 For SaaS, follow the returned steps and [separate setup readiness from live Meta verification](/signals/track-events#how-do-i-verify-saas-setup-without-creating-a-paid-conversion). Secrets are entered by the owner in the app, never in chat.
 
-Copy the returned DNS record and snippet exactly. If material is missing, finish [managed-hostname setup](/signals/configure-dns) in the dashboard; do not invent a hostname or construct a snippet from incomplete fields. After installation, check the [browser requests](/signals/install-pixel#verify-the-installation) and read `first_arrival` again. A true value records arrival collection, not consented conversion delivery or Meta acceptance.
+Copy the returned snippet exactly. You can install the shared `cname.plainrouter.app` snippet right away without changing DNS, and optionally add a custom subdomain later in the dashboard ([DNS setup](/signals/configure-dns)) when you need `identify` (`own_subdomain`). Do not invent a hostname or construct a snippet from incomplete fields. After installation, check the [browser requests](/signals/install-pixel#verify-the-installation) and read `first_arrival` again. A true value records arrival collection, not consented conversion delivery or Meta acceptance.
 
 Same-origin forwarding (Path B) returns an error. Use the [same-origin setup page](/signals/configure-serving) instead; this tool never returns forwarding material or server secrets. A missing or inactive workspace authorization also fails.
 
@@ -371,7 +377,7 @@ The result includes the shared scope, status, label, summary, Signal and destina
 - `activity.receiving` and `activity.last_event_at`: collection activity and freshness.
 - `delivery`: non-test delivery counts and acceptance rate for the last 24 hours, independently of the requested arrival window.
 - `match_quality`: the latest stored Meta score, measurement time, and history when available.
-- `performance`: stored reconciliation diagnostics. The standalone `get_performance` input remains 1–90 days; the arrival `months` option does not extend that contract.
+- `performance`: stored reconciliation diagnostics comparing accepted Plainrouter server events against Meta dataset server event totals (`SERVER_ONLY`, excluding browser Meta Pixel events, which are kept separate in `meta_browser`). The standalone `get_performance` input remains 1–90 days; the arrival `months` option does not extend that contract.
 - `diagnostics`, `data_sources`, and `generated_at`: explanations, provenance, and response freshness.
 
 Arrival windows use completed days in the account timezone. Requests outside the plan or explicit shorter workspace setting are refused rather than clipped. Use `{"months": 12}` for the 12-calendar-month window, when available. Do not assume the fixed 24-hour delivery diagnostics cover that same period. Read an available arrival total directly; the public response does not expose jurisdiction subtotals or a partial marker. A null arrival value or health `status: "unavailable"` means arrival evidence could not be read; it is not an awaiting-data or quiet result. Missing platform history is not zero activity. See [Signals measurements and troubleshooting](/signals/health-and-performance).
@@ -408,7 +414,7 @@ The response includes:
 - Requested period with `days`, `since`, and `until`.
 - Measurability state.
 - Gateway-verified accepted count.
-- Existing reconciliation `meta_reported` count: Meta dataset events from every sender, separate from ad-attributed Purchases. Neither side is an attributed-conversion count.
+- Existing reconciliation `meta_reported` count: Meta dataset server event totals (`SERVER_ONLY`, excluding browser Meta Pixel events, which are kept separate in `meta_browser`). Separate from ad-attributed Purchases; neither side is an attributed-conversion count.
 - `purchases`: Meta-attributed and accepted server-side Purchase counts with their own completed account-local window and attribution details. Missing or unmeasured counts remain `null`; `0` is a measured zero. [Check Purchase availability](/signals/health-and-performance#how-do-i-compare-meta-reported-purchases).
 - `platform_claimed_clicks`: Meta outbound clicks, with `claimed_clicks_caveat` for historical rows.
 - Observed gap.
@@ -421,7 +427,7 @@ The response includes:
 - `marketing_api_called: false`.
 - Response generation time.
 
-Each reconciliation report covers a UTC day. `daily[].date` is that UTC date; the account-timezone period selects which reports are included, except the empty fallback uses UTC dates. `observed_gap` is accepted Plainrouter events minus dataset events; alignment is a 0–100 percentage against the larger count, or null when both are zero. Neither diagnoses lost conversions.
+Each reconciliation report covers a UTC day. `daily[].date` is that UTC date; the account-timezone period selects which reports are included, except the empty fallback uses UTC dates. `observed_gap` is accepted Plainrouter server events minus Meta dataset server events (`SERVER_ONLY`); alignment is a 0–100 percentage against the larger count, or null when both are zero. Neither diagnoses lost conversions.
 
 The response also includes stored account-level `platform_claimed_clicks`, `platform_impressions`, `platform_spend`, per-day `platform_daily` read states, and `claimed_clicks_last_read_at` when available. These platform fields are descriptive context, not admissible spend or target-performance evidence for Actions proposals.
 
@@ -504,17 +510,17 @@ Use `limit` from 1–100 (default 25). Continue with `data.next_cursor` as integ
 
 ### `get_action`
 
-Requires `action_id`, plus `account_id` when needed. Returns one action under `data`. It includes `id`, `batch_id`, `workspace_id`, `type`, flat `target_entity_type`/`target_entity_id`/`target_entity_name` fields, `params`, `rationale`, `status`, `policy_decision`, and `policy_reasons`. These are also the action fields returned by the list and batch tools.
+Requires `action_id`, plus `account_id` when needed. Returns one action under `data`. It includes `id`, `batch_id`, `workspace_id`, `type`, flat `target_entity_type`/`target_entity_id`/`target_entity_name` fields, `params`, `rationale`, `status`, `policy_decision`, and `policy_reasons`. These are also the action fields returned by the list and batch tools. Action reads also include `last_failure` (`{ code, classification }` or `null`, using closed codes with no raw provider text) and `changed_outside_plainrouter` (`{ field, expected, observed, first_seen_at }` or `null`) when recorded.
 
 System proposals include `proposer.type: "system"`. Their `evidence` identifies either the rule, revision, run and decision, or an inverse proposal's original action and outcome. Inspect the [two evidence shapes](/api/actions#identify-rule-and-outcome-generated-proposals) instead of assuming every system proposal is an inverse. The [published server card](https://plainrouter.com/.well-known/mcp/server-card.json) defines the output schema.
 
 ### `get_action_decision_receipt`
 
-Requires `action_id`, plus `account_id` when needed. Returns `document`, `document_sha256`, `chain_entry` (`sequence` and `hash`), and current `disposition` at the top level. There is no `data` wrapper. Read the [receipt's outcome and integrity limits](/actions/audit-log#download-an-action-decision-receipt); its existence alone does not prove success.
+Requires `action_id`, plus `account_id` when needed. Returns `document`, `document_sha256`, `chain_entry` (`sequence` and `hash`), and current `disposition` at the top level. There is no `data` wrapper. Newer receipts also include `document.values` (`before`, `after`, and `changed`) and `document.undo` when applicable; older receipts omit those fields. Read the [receipt's outcome and integrity limits](/actions/audit-log#download-an-action-decision-receipt); its existence alone does not prove success.
 
 ### `get_action_policy`
 
-Accepts the optional `account_id` selector and `workspace_id` for multi-workspace selection. Returns the current workspace policy under `data`; see the [policy response fields](/api/actions#read-the-current-policy). If no policy is saved, the result contains effective defaults and `id: null`, without creating a record. Do not substitute current policy for an earlier proposal's frozen mode or evidence.
+Accepts the optional `account_id` selector and `workspace_id` for multi-workspace selection. Returns the current workspace policy under `data`, including `auto_permissions.undo_changes` for Custom-mode undos; see the [policy response fields](/api/actions#read-the-current-policy). If no policy is saved, the result contains effective defaults and `id: null`, without creating a record. Do not substitute current policy for an earlier proposal's frozen mode or evidence.
 
 ### Frozen target comparison
 
@@ -524,7 +530,7 @@ Accepts the optional `account_id` selector and `workspace_id` for multi-workspac
 
 `list_actions`, `get_action`, and each action returned by `get_action_batch` include `batch_status` and `disposition`. The latter separates receipt status, later outcome, compensation reason, recovery disposition, and late restoration from the historical action status. A batch can also return `restoration_summary`.
 
-When available, `disposition.outcome_payload` provides the stored comparison sides, observation time, reason and management verdict. Read the [outcome payload fields](/api/actions#read-the-later-outcome-payload) and [window and volume requirements](/actions/review-proposals#how-are-later-performance-outcomes-checked). A verified action is not a performance verdict; a `lost` outcome does not automatically undo it.
+When available, `disposition.outcome_payload` provides the stored comparison sides, observation time, reason and management verdict (including Pause actions judged at `account` scope before versus `rest_of_account` after, with no inverse proposal). Separately, `disposition.outcome_7d` reports a measurement-only 7-day counted-conversion review (`pending`, `judged` with `held`/`lost`/`unclear`, `not_measurable`, or `unavailable`) that never triggers actions or modifies receipts. Read the [outcome payload fields](/api/actions#read-the-later-outcome-payload) and [window and volume requirements](/actions/review-proposals#how-are-later-performance-outcomes-checked). A verified action is not a performance verdict; a `lost` outcome does not automatically undo it.
 
 `get_action_decision_receipt` returns current `disposition` beside the immutable `document`, `document_sha256`, and `chain_entry`. The projection is outside the document hash. Preserve nulls and do not turn late restoration into a successful original execution. Use the [shared field reference](/api/actions#interpret-current-disposition-and-recovery).
 
@@ -542,7 +548,7 @@ Preview a proposed batch's policy decisions and execution diffs without creating
 
 Use a **Write Workspace key**, an active `propose-actions` grant, `actions.propose`, and the same complete [input](#propose-actions) as `propose-actions`. Creative upload and duplication also require `creative.write`. The required rationale, retry key, human-selected targets, and evidence rules still apply.
 
-The response contains `dry_run.actions`. Each evaluated item includes its policy decision, reasons, and `diff.before`/`diff.proposed`. `approval_required` and `would_auto_execute` reflect the combined batch decision. An item with `status: "dry_run_unavailable"` has a reason instead of a policy prediction or diff. Inspect every item before reporting the preview result.
+The response contains `dry_run.actions`. Each evaluated item includes its policy decision, reasons, `diff.before`/`diff.proposed`, and a `meta_check` object (`status`: `passed`, `failed`, `unavailable`, `waits_for_parent`, or `not_checked`; `errors`; and `note`) reflecting Meta's pre-check for creation actions. `approval_required` and `would_auto_execute` reflect the combined batch decision. An item with `status: "dry_run_unavailable"` has a reason instead of a policy prediction or diff. Inspect every item before reporting the preview result.
 
 A preview creates no batch, action, decision receipt, or proposal audit event and queues no execution. Repeating it evaluates current state again; it does not reserve an idempotency key. Submit separately with `propose-actions` when authorized, then direct the person to Inbox. Policy and execution checks still apply.
 
@@ -634,7 +640,7 @@ These rules apply to both `propose-actions` and `dry_run_actions`:
 
 Canonical `pause` and `resume` support campaign, ad set, and ad targets. `increase_budget` and `decrease_budget` support campaign and ad set daily budgets. These types require human approval in Ask. Custom follows every required agent permission; Full can queue admitted agent changes without individual approval. Current policy and execution authorization still apply. Historical **Suggest only** batches never execute. A kill switch can stop further writes without undoing prior changes.
 
-New `propose-actions` and `dry_run_actions` calls refuse `set_status`, `adjust_budget`, `replace_creative`, `shift_spend`, and `rollback` with a tool validation error. Stored historical actions of these types never execute. Use a supported canonical type and correct the affected `actions.N.type`; a different retry key does not bypass validation. See [action-type refusals](/api/actions#which-action-types-are-refused), [supported Actions](/actions/overview#supported-action-types), and the [creative workflow](/actions/creative-workflow).
+New `propose-actions` and `dry_run_actions` calls refuse `set_status`, `adjust_budget`, `replace_creative`, `shift_spend`, and `rollback` with a tool validation error. Stored historical actions of these types never execute. To undo a landed action through MCP, call `actions.undo` instead of submitting `rollback`. Use a supported canonical type and correct the affected `actions.N.type`; a different retry key does not bypass validation. See [action-type refusals](/api/actions#which-action-types-are-refused), [supported Actions](/actions/overview#supported-action-types), and the [creative workflow](/actions/creative-workflow).
 
 HTTP field errors return `422`; MCP exposes a tool validation error. Read the field path and message. `action_request_invalid` identifies list, NUL, or duplicate-key problems; `action_target_id_invalid` identifies the guarded target-ID rule; `action_params_invalid` identifies invalid typed parameters. Correct the payload rather than retrying it unchanged.
 
@@ -678,6 +684,21 @@ It also rejects:
 The response includes the batch ID, scope, evidence provenance, status, policy decision and reasons, approval requirement, queue URL, proposer, rationale, and normalized action records.
 
 Evidence provenance records the source service, scope level, exact fields, observation time, reporting window, measurability, and the target-selection boundary.
+
+## `actions.undo`
+
+Propose a governed undo for one landed status, daily budget, or creation/duplication action. Undoing a status or daily-budget change restores the saved prior value; undoing a creation or duplication action archives the created Meta campaign, ad set, or ad.
+
+Requires a **Write Workspace key** with an active `propose-actions` grant and `actions.propose`.
+
+| Field | Required | Rules |
+| --- | --- | --- |
+| `action_id` | Yes | Plainrouter ULID of the landed action to undo. |
+| `workspace_id` | No | Required when the key covers multiple workspaces. |
+| `account_id` | No | Positive internal account ID; required when multiple eligible active accounts exist. |
+| `idempotency_key` | No | Optional stable retry key, up to 64 characters. |
+
+`actions.undo` creates a governed Plainrouter proposal rather than mutating Meta inline. It follows **Ask**, **Custom** (gated by the **Undo changes** / `undo_changes` permission; raise and launch-budget limits still apply), and **Full** rules, plus the kill switch and workspace pause. If the target object drifted outside Plainrouter since the original action landed, the tool refuses with `changed_outside_plainrouter`; a person can still undo it from **Inbox**. Direct `propose-actions` calls with `type: "rollback"` remain refused.
 
 ## `get-creative-library`
 

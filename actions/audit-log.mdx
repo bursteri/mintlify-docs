@@ -14,6 +14,8 @@ You need a signed-in browser session with access to the workspace. Select the in
 
 Action rows summarize the action, decision and result. Filter by **Proposed by** or **Status**, then use **Previous** and **Next** to page through the matching history. Select a row to inspect its detail sheet. The list is an action summary, not a row for every security or lifecycle event.
 
+Reviewers with `decide` permission can choose **Undo** on an eligible landed change directly from **Audit log** ([Undo a landed change](/actions/review-proposals#undo-a-landed-change)). Undo actions appear as their own rows with their own decision receipts. Items cleared from **Inbox** with **Dismiss** remain visible in **Audit log** with a **Dismissed** marker and a recorded `batch.dismissed` audit event.
+
 If the list is empty, clear the filters and confirm the workspace. Token, grant, and policy events may exist in the export even when there are no matching action rows.
 
 ## Inspect Meta account changes
@@ -23,6 +25,8 @@ Open **Audit log → Meta account changes**. Use **Source** to select **Outside 
 Select a row to inspect the observed event, object, actor/application and available old/new values. A Plainrouter-origin row can link to **View receipt**. **No receipt** means Meta identifies Plainrouter as the source but no matching receipt exists in this workspace. An outside change has no Plainrouter approval or execution receipt; do not invent one or treat an unknown actor as a known person.
 
 A gap notice means Meta’s activity log could not be read for that interval and changes may be missing. Empty filtered results and null values are not proof that nothing changed. These retained Meta observations remain separate from Plainrouter’s versioned audit-event chain. The **Plainrouter actions → Export** file and audit verification endpoint do not establish a complete provider activity history. For programmatic activity reads, use [inventory metrics](/actions/account-inventory#read-meta-account-activity); for answer limits, inspect [attribution coverage](/signals/conversion-journeys#how-do-i-read-attribution-coverage).
+
+Plainrouter also checks synced Meta inventory nightly (`03:10 UTC`) for landed status or daily-budget changes from the last 30 days that were modified outside Plainrouter. Detected drift is recorded as `changed_outside_plainrouter` and surfaced in **Audit log**, **Inbox**, the REST API, and MCP reads.
 
 ## Download workspace audit events
 
@@ -52,13 +56,15 @@ The receipt response contains four top-level fields:
 | `document` | The recorded action, target, proposer and approval context, available policy/evidence snapshots, provider receipt details, terminal status, and verification result. |
 | `document_sha256` | SHA-256 digest of the canonical document representation, not the downloaded file's whitespace or formatting. |
 | `chain_entry` | The receipt event's audit `sequence` and `hash`. |
-| `disposition` | Current receipt, outcome, and recovery state; separate from the stored document and its hash. |
+| `disposition` | Current receipt, outcome (including `outcome_7d` when available), and recovery state; separate from the stored document and its hash. |
 
 Read the terminal status and verification result before drawing a conclusion. A receipt can record failure or compensation; its existence alone does not establish **Landed**. Provider request IDs and other evidence can be unavailable and are recorded accordingly.
 
+Newly issued decision receipts (`schema_version` 6–8) include whitelisted `document.values` (`before`, `after`, and `changed`) for status, daily-budget, and created or duplicated objects, and `document.undo` (`undo_of_action_id`, `undo_of_decision_receipt_id`, and `drift`) for undo actions. Older receipts stay immutable and omit those fields.
+
 When recorded, the decision document includes the action's proposal-time `counted_evidence`. Check its target, capture time, account-local window, currency and coverage. Older documents can lack this field. The frozen comparison is separate from current `disposition` and later outcome results; it does not authorize spend or prove performance improved.
 
-The document is stored when issued, rather than rebuilt from current action settings at download time. Later restoration can appear in the separate `disposition` without rewriting the document, its digest, or chain reference. Read the [disposition fields](/api/actions#interpret-current-disposition-and-recovery) and preserve the historical outcome. Its hash and chain reference support audit inspection; they are not an external signature or independent proof of completeness.
+The document is stored when issued, rather than rebuilt from current action settings at download time. Later restoration and outcome checks—including the separate measurement-only 7-day counted-conversion review (`disposition.outcome_7d`)—appear in `disposition` on receipt exports without rewriting the document, its digest, or chain reference. Read the [disposition fields](/api/actions#interpret-current-disposition-and-recovery) and preserve the historical outcome. Its hash and chain reference support audit inspection; they are not an external signature or independent proof of completeness.
 
 ### Why is the receipt missing or forbidden?
 
@@ -97,7 +103,7 @@ The JSON export retains hash and predecessor fields. Use the [audit verification
 | Token lifecycle | `token.issued`, `token.revoked` | A scoped workspace key was issued or revoked, including historical token rotations. The event records durable token metadata but never the plaintext credential. |
 | Server secret | `signal.server_secret.rotate`, `signal.server_secret.confirm`, `signal.server_secret.revoke`, `signal.server_secret.discard` | A successful secret-lifecycle change, with actor, workspace, and time; no secret value or fragment. |
 | Proposal | `batch.proposed`, `batch.blocked` | An agent submitted a batch and policy accepted it for review or blocked it. |
-| Decision | `batch.recommendation_approved`, `batch.approved`, `batch.rejected` | A person recorded a suggest-only approval, authorized execution, or rejected the proposal. |
+| Decision | `batch.recommendation_approved`, `batch.approved`, `batch.rejected`, `batch.dismissed` | A person recorded a suggest-only approval, authorized execution, rejected the proposal, or dismissed a settled Inbox item without changing Meta. |
 | Execution gate | `execution.started`, `execution.blocked` | The worker began or the fresh execution-time policy check denied the batch. |
 | Provider evidence | `action.provider_read_started`, `action.provider_read_observed`, `action.provider_read_classified` | A receipt-addressed read was authorized, captured, and mechanically classified. |
 | Verification | `action.verified`, `execution.verified` | The exact provider object matched; all actions are Landed only after the batch-level verified event. |
@@ -112,7 +118,7 @@ Measurement-only events explicitly say **NOT LANDED**. Do not count them as prod
 
 An execution verification and a later performance outcome answer different questions. `outcome.check_exhausted` reports an unavailable outcome with reason `outcome_check_exhausted`; the execution receipt’s `outcome_status` is `unavailable`. It does not undo an already verified action, change its completed batch to failure, or establish a performance improvement.
 
-For Resume and budget changes, inspect the stored outcome's comparison days, counted arrivals, spend, loss threshold and `held` or `lost` verdict when present. An eligible lost result can record a separate inverse proposal under `outcome_payload.inverse`; inspect its batch and verification rather than treating it as completed compensation. See [inverse proposal behavior](/actions/review-proposals#does-a-lost-outcome-create-an-inverse-proposal) and [API payload fields](/api/actions#read-the-later-outcome-payload); the immutable decision document and current disposition remain separate.
+For Pause, Resume, and daily-budget changes—including landed automation changes—inspect the stored 3-day outcome's comparison days, counted arrivals, spend, loss threshold, and `held` or `lost` verdict when present, alongside the separate measurement-only 7-day counted-conversion review (`disposition.outcome_7d`). An eligible `lost` 3-day result on a Resume or daily-budget change can record a separate inverse proposal under `outcome_payload.inverse` (Pause and automation changes never create automatic inverses); inspect that batch and its verification rather than treating it as completed compensation. See [inverse proposal behavior](/actions/review-proposals#does-a-lost-outcome-create-an-inverse-proposal) and [API payload fields](/api/actions#read-the-later-outcome-payload); the immutable decision document and current disposition remain separate.
 
 Recovery events can include `payload.compensation_recovery_disposition`. Read the exact value alongside the action, receipt, and provider proof:
 

@@ -209,17 +209,17 @@ With a production Read key configured, ask the agent:
 ```text
 Call list_workspaces. If several are available, ask which workspace to use.
 Call get_install_instructions with the selected workspace_id. Confirm the workspace,
-show its managed-hostname setup status and first-arrival state, then stop.
-Do not change DNS or install anything.
+show its collection mode, browser snippet, optional subdomain status, and first-arrival
+state, then stop. Do not change DNS or install anything.
 ```
 
-The tool returns existing managed-hostname material. A null snippet means setup is not ready; same-origin forwarding is unsupported by this tool. After deploying the generated snippet yourself, repeat the read to check `first_arrival`. This is separate from the synthetic ingestion diagnostic.
+The tool returns a ready browser snippet on the shared `cname.plainrouter.app` collector immediately, with no DNS change required. Adding your own subdomain (`own_subdomain`) is optional and unlocks `identify`; same-origin forwarding remains unsupported by this tool. After deploying the snippet yourself, repeat the read to check `first_arrival`. This is separate from the synthetic ingestion diagnostic.
 
 For reporting, call `get_arrivals_comparison` with `{"days": 7}`. Check its workspace, period, status, and unavailable values before comparing arrivals and clicks. Neither of these tools requires `account_id`. See the [installation and arrivals tool reference](/mcp/tools#get_install_instructions).
 
 ### Use a built-in Signals prompt
 
-On the production connection, open your client's prompt selector and choose **Install the count on my site**, **Compare claimed clicks with counted arrivals**, or **Is my count healthy**. The [prompt reference](/mcp/tools#built-in-signals-prompts) lists their names, intended tool calls, and limits.
+On the production connection, open your client's prompt selector and choose **Install the count on my site** (`install_the_count`), **Compare Meta outbound clicks with counted arrivals** (`claimed_vs_counted`), **Is my count healthy** (`signal_health`), or **Compare a parallel run** (`parallel_run_readout`, with an optional `started_on` date). The [prompt reference](/mcp/tools#built-in-signals-prompts) lists their names, arguments, intended tool calls, and limits.
 
 Listing prompts needs no credential, but retrieving one requires your workspace key. Loading a prompt returns instructions; it does not run a tool or complete setup. Let the client call the referenced tool with the same workspace authorization and check the actual result. If your client has no prompt selector, use the direct tool examples above.
 
@@ -246,6 +246,7 @@ Once the account read succeeds, choose a task:
 - [Diagnose Signals](/mcp/tools#get_signal_health) with a stored read. Use [ingestion verification](/mcp/tools#verify_signal_ingestion) only when you explicitly want a diagnostic write; it does not verify a real arrival.
 - [Inspect stored reconciliation](/mcp/tools#get_performance) and its evidence limits.
 - [Create a paused creative variant](/actions/creative-workflow): read the account library, select the source ad and asset, submit a proposal, and review the approval link.
+- Load a built-in MCP agent skill (`get-ad-account-context`, `verify-signal-ingestion`, or `propose-governed-ad-actions`) in clients that support `io.modelcontextprotocol/skills`.
 
 Ask the agent to distinguish suggest-only, pending approval, blocked, awaiting verification, and Landed. The [Actions overview](/actions/overview) lists supported changes.
 

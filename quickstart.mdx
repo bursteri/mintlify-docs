@@ -1,10 +1,10 @@
 ---
 title: "Set up Signals and verify your first arrival"
 sidebarTitle: "Quickstart"
-description: "Create a workspace, configure your collection domain, install Signals, and verify a real arrival before adding consented conversions and Meta delivery."
+description: "Create a workspace, install the Signals snippet on the shared collector, and verify a real arrival before adding optional DNS, consent, and Meta delivery."
 ---
 
-Set up Plainrouter Signals by creating a workspace, activating your collection domain, and installing the generated browser snippet. The browser setup is complete when Plainrouter stores the first qualifying arrival from your website. Connecting a Meta ad account is optional for this first step.
+Set up Plainrouter Signals by creating a workspace, saving your website address, and pasting the generated browser snippet into your site. New workspaces start immediately on Plainrouter's shared collector (`cname.plainrouter.app`) with no DNS changes required. Browser setup completes when Plainrouter stores the first qualifying arrival from your website. Connecting a Meta ad account or adding your own collection subdomain is optional for this first step.
 
 An arrival confirms website collection. Add your consent integration and connect a Meta dataset separately to deliver advertising conversion events.
 
@@ -16,7 +16,7 @@ An arrival confirms website collection. Add your consent integration and connect
 
 | Your goal | Start here | Expected outcome |
 | --- | --- | --- |
-| Measure website arrivals | Follow this quickstart. | An active collection domain and a stored real arrival. |
+| Measure website arrivals | Follow this quickstart. | A working snippet on the shared collector and a stored real arrival. |
 | Send consented conversions to Meta | Finish Signals setup, then [connect Meta](/signals/connect-meta). | A connected dataset and separately verified event delivery. |
 | Add backend conversions | Use the [Conversion API](/api/conversions) or [choose an SDK](/sdk/overview). | A server event accepted by Plainrouter; inspect delivery afterward. |
 | Connect an AI agent to a Meta ad account | Follow [MCP setup](/mcp/setup). | A client authenticated to the intended workspace and Meta ad account. |
@@ -26,9 +26,9 @@ An arrival confirms website collection. Add your consent integration and connect
 Before you begin, you need:
 
 - An email address you can access. Email sign-ups are verified by the emailed sign-in code, while legacy unverified accounts [confirm by signing in with an email code](/reference/account-security#why-is-access-paused-until-i-verify-my-email); later email changes use the separate confirmation flow while your current address remains active.
-- Access to the DNS provider for your website domain.
 - Access to your website's shared `<head>` template or site-wide code injection setting.
 - A consent integration for conversion events and advertising delivery. The identity-free arrival check does not wait for a consent grant.
+- Access to your website's DNS provider only if you later upgrade to your own collection subdomain.
 
 ## Set up your account
 
@@ -55,55 +55,50 @@ Invitation links last seven days. After acceptance or signup, confirm the intend
 
 ## Set up Signals
 
-Signals collects first-party conversion events from your website through a collection subdomain you control.
+Signals collects website arrivals and conversion events right away through Plainrouter's shared collector (`cname.plainrouter.app`), without waiting on DNS. You can optionally upgrade to your own collection subdomain later.
 
 <Steps>
   <Step title="Enter your website address">
-    Open **Signals** and choose **Set up Signals**. On the **Site snippet** page, in **Website address**, enter the full HTTPS website address, such as `https://www.example.com`, then choose **Set up site snippet**.
+    Open **Signals** and choose **Set up Signals**. On the **Set up tracking** page, enter your full HTTPS website address, such as `https://www.example.com`, then choose **Get my snippet**.
 
-    Use the exact website host, without a page path, query string, or fragment. The website address identifies the site allowed to send events; it is separate from your collection subdomain, such as `collect.example.com`.
+    Use the exact website host, without a page path, query string, or fragment. The website address identifies the site allowed to send events.
   </Step>
-  <Step title="Confirm your collection hostname on Install">
-    Saving your website address opens **Install** directly. Meta authorization and dataset selection are optional and do not gate installation or arrival collection.
+  <Step title="Copy and paste your snippet">
+    Choosing **Get my snippet** opens **Install tracking** with a ready snippet using `https://cname.plainrouter.app/s/v4.js`. Meta authorization and dataset selection are optional and do not gate installation or arrival collection.
 
-    Under **Choose your collection hostname**, keep the suggested `t` label or edit it, for example to `collect`. For `www.example.com`, the fixed domain suffix is `example.com`, giving `t.example.com` or `collect.example.com`. Click **Use t** or **Use collect** to confirm. Enter only the label, not a complete hostname, URL, or path.
-
-    The hostname cannot be edited after provisioning. Copy the final hostname shown in the DNS instructions; if your choice is already allocated, Plainrouter can add a suffix. See [hostname rules](/signals/configure-dns#choose-your-collection-hostname).
+    Click **Copy snippet** and paste it directly before the closing `</head>` tag in your site-wide layout. If you enable Plainrouter's consent banner, place the snippet directly in `<head>` above any Google or Microsoft Ads (UET) tags rather than loading it through Google Tag Manager.
   </Step>
-  <Step title="Add the CNAME record">
-    Copy the CNAME name and target from Plainrouter into your DNS provider. Keep the setup screen open or return to it from **Signals**.
+  <Step title="Deploy and visit your site">
+    Publish your site, then open a page in a new browser tab. The snippet sends one identity-free arrival before evaluating consent.
 
-    CNAME detection and automatic HTTPS validation can take several minutes. If setup remains pending, leave the record in place and return to **Install** after your provider has published the change.
+    Plainrouter marks browser setup as **Verified** once the first qualifying arrival is stored for the workspace. The setup screen polls automatically, backs off while waiting, and resumes when you return to the tab. Connect your consent flow separately before sending conversion events or advertising identity.
 
-    See [Configure DNS and CNAME](/signals/configure-dns) for provider field guidance and troubleshooting.
-  </Step>
-  <Step title="Install Signals and wait for an arrival">
-    When the collection domain becomes active, copy the generated snippet into the shared `<head>` of your site, deploy, and visit a page. The snippet sends one identity-free arrival before evaluating consent.
-
-    After installing, choose **I’ve added the CNAME and snippet** to record the setup path. This confirmation alone does not verify traffic. Plainrouter verifies the browser installation after the first qualifying arrival is stored for the workspace. The setup screen polls automatically, backs off while it waits, and resumes after you return to the tab. Connect your consent flow separately before sending conversion events or advertising identity.
-
-    See [Install the Signals pixel](/signals/install-pixel) for the snippet and consent requirements.
+    See [Install the Signals pixel](/signals/install-pixel) for snippet details, consent controls, and verification checks.
   </Step>
 </Steps>
 
+<Tip>
+  **Optional accuracy upgrade:** After verifying your first arrival, open **Better accuracy: use your own subdomain** in **Signals → Install** to point a subdomain you control (such as `t.example.com`) at Plainrouter. Using your own subdomain improves resilience against browser restrictions and ad blockers, and unlocks returning-visitor recognition and SaaS browser `identify`. See [Configure DNS and CNAME](/signals/configure-dns).
+</Tip>
+
 For server-side API, SDK, or CLI access, the workspace owner manages the Signals secret under **Signals → Delivery and verification → Server secret**. Follow [API secret rotation](/api/authentication#where-do-i-manage-the-signals-api-secret) to install and verify a replacement before confirming it. The secret is shown once. The browser snippet uses the publishable key and must never contain this secret.
 
-Managed-hostname setup can also recognize qualifying verified server revenue. The identity-free `POST /api/v1/verification-events` operation remains available as a server-side diagnostic, but it does not count as real arrival or revenue evidence and does not complete onboarding. See [Test Signal ingestion](/signals/verify-ingestion).
+Signals setup can also recognize qualifying verified server revenue. The identity-free `POST /api/v1/verification-events` operation remains available as a server-side diagnostic, but it does not count as real arrival or revenue evidence and does not complete onboarding. See [Test Signal ingestion](/signals/verify-ingestion).
 
 <Note>
-  Signal setup is optional and resumable. Closing the setup screen does not remove your collection domain or log you out.
+  Signal setup is optional and resumable. Closing the setup screen does not remove your saved snippet configuration or log you out.
 </Note>
 
 ## Confirm your setup
 
 Your initial Plainrouter setup is complete when:
 
-- **Signals** shows setup as complete after receiving the first qualifying arrival on an active collection domain.
+- **Signals** shows **Verified** after receiving the first qualifying arrival from your website.
 - Your workspace name clearly identifies the client, brand, or market it contains.
 
 You can now return to the [dashboard](https://plainrouter.com/dashboard) and continue working from the workspace you created.
 
-Before the workspace's first arrival, **Dashboard** shows installation instructions when setup material is available, and **Signals** shows **Collection** and **Delivery** status with **Continue install** (switching to **View install** once arrivals are received). If the workspace is not configured yet, they show **This workspace is not set up for counting yet.** Use **Set up Signals** when available; otherwise follow the message asking the workspace owner to complete setup. For a provisioned managed hostname, copy the CNAME and browser snippet there; you do not need arrival data to access them. Open **Signals → Install** for hostname selection and the full verification controls.
+Before the workspace's first arrival, **Dashboard** shows installation instructions when setup material is available, and **Signals** shows **Collection** and **Delivery** status with **Continue install** (switching to **View install** once arrivals are received). If the workspace is not configured yet, they show **This workspace is not set up for counting yet.** Use **Set up Signals** when available; otherwise follow the message asking the workspace owner to complete setup. You can copy your snippet immediately after saving your website address; open **Signals → Install** anytime for full verification controls or to add your own collection subdomain.
 
 After the first arrival, **Dashboard** shows **Ad arrivals**, the workspace's real **Today so far**, **Last 7 days**, and retained-window arrival totals, and configurable site-wide traffic cards (**Top sources**, **Top landing pages**, **Top countries**, and **Devices**). Read the third arrival card's period label, such as **Last 30 days** or **Last 12 months**; it is not an unlimited lifetime total. Use **Signals** for collection health, Meta delivery and **Signal quality**, and **Consent choices**. See [billing setup](/billing/overview) to interpret a checkout notice.
 
@@ -111,8 +106,8 @@ After the first arrival, **Dashboard** shows **Ad arrivals**, the workspace's re
 
 | What you see | Check next |
 | --- | --- |
-| Collection domain is pending | Confirm the exact CNAME name and target, then [retry DNS and HTTPS validation](/signals/configure-dns#troubleshoot-validation). |
-| Domain is active, but no arrival appears | Confirm the deployed page loads `v4.js` and sends an accepted `POST /v1/arrival`. Follow the [browser network checks](/signals/install-pixel#verify-the-installation). |
+| Snippet is installed, but no arrival appears | Confirm the deployed page loads `v4.js` from `cname.plainrouter.app` (or your own collection subdomain) and sends an accepted `POST /v1/arrival`. Follow the [browser network checks](/signals/install-pixel#verify-the-installation). |
+| Optional collection subdomain is pending | Keep using the shared collector snippet while DNS propagates, or confirm the exact CNAME name and target and [retry DNS and HTTPS validation](/signals/configure-dns#troubleshoot-validation). |
 | The verification API returns `202`, but setup stays open | That response verifies the server write path. It does not replace a real arrival. See [which check proves what](/signals/verify-ingestion#which-check-do-i-need). |
 | Arrivals appear, but Meta has no conversions | Arrivals never create Meta deliveries. Configure consent, send a conversion event, and [verify the Meta destination](/signals/connect-meta#how-do-i-verify-meta-delivery). |
 | Dashboard or Signals shows installation instructions instead of reports | The workspace has not recorded its first arrival. Follow the displayed setup, deploy the snippet, and visit the website. A copied snippet or an ingestion diagnostic does not prove browser collection. |

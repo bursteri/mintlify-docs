@@ -203,7 +203,7 @@ Compare GA4 and Plausible using their own reports alongside Plainrouter. The pla
 
 | State | Meaning | What to do |
 | --- | --- | --- |
-| **Setup required** | Signals or the collection hostname is not active. | Finish installation or recover the hostname. |
+| **Setup required** | Signals is not configured yet, or an optional own collection hostname is inactive. | Finish installation on the shared collector (`cname.plainrouter.app`) or recover the optional hostname. |
 | **Unavailable** | Arrival evidence could not be read. | Retry the read later; do not infer no traffic or reinstall from this state alone. |
 | **Awaiting data** | Setup is active, but no retained arrival evidence exists. | Visit the installed website and check its arrival request. |
 | **Quiet** | Retained arrivals exist, but none fall in the selected window or today. | Check current traffic and the selected dates before reinstalling. |
@@ -226,14 +226,16 @@ Pending includes queued, sent, and retrying deliveries. Inspect an individual co
 [`get_performance`](/mcp/tools#get_performance) reads stored reconciliation counts:
 
 ```text
-observed gap = gateway-verified accepted conversions - Meta-reported conversions
+observed gap = Plainrouter accepted server events - Meta server events
 ```
 
-A positive gap means the gateway count is higher; a negative gap means Meta's count is higher. Alignment uses the larger total as the denominator and is unavailable when both are zero. This compares Meta dataset events from every sender with non-test observed events Plainrouter sent, Meta accepted and the ledger joined for attribution. Neither side is an ad-attributed conversion count, and the gap does not measure lost conversions. It is separate from arrivals versus clicks and the Purchase comparison. Each report covers a UTC day; the returned period selects those reports using account-timezone dates, except the empty fallback uses UTC dates.
+A positive gap means Plainrouter's accepted server count is higher; a negative gap means Meta's server count is higher. Alignment uses the larger total as the denominator and is unavailable when both are zero.
+
+Meta reconciliation compares non-test observed server events Plainrouter sent, Meta accepted, and the ledger joined for attribution directly against **Meta server events** (`SERVER_ONLY`, from any server sender). Events Meta received from a site's own browser Meta Pixel (`WEB_ONLY`) are kept separate (`meta_browser` / `meta_pixel_browser`) so browser-only Pixel traffic does not skew server-event reconciliation. Neither side is an ad-attributed conversion count, and the gap does not measure lost conversions. It is separate from arrivals versus clicks and the Purchase comparison. Each report covers a UTC day; the returned period selects those reports using account-timezone dates, except the empty fallback uses UTC dates.
 
 ## Gateway vs Meta chart
 
-The daily rows in the stored performance response identify gateway-verified conversions, Meta-reported conversions, and the observed gap for each report date. Use those rows or the [reconciliation report API](/api/conversions) when investigating a conversion-count difference. The Signals overview no longer presents the old gateway chart.
+The daily rows in the stored performance response identify Plainrouter accepted server events, Meta server events (with browser-only Meta Pixel counts kept separate), and the observed gap for each report date. Use those rows or the [reconciliation report API](/api/conversions) when investigating a conversion-count difference. The Signals overview no longer presents the old gateway chart.
 
 ## Why is Event Match Quality blank?
 
@@ -297,7 +299,7 @@ For a disputed event, copy its non-secret **Event ID**, open [its delivery trace
 
 Use `get_signal_health` for account-scoped delivery, match-quality, and reconciliation diagnostics. An arrival proves collection but cannot satisfy every health check. A missing Meta destination, failed deliveries, missing snapshots, stale reports, and a reconciliation gap require different follow-up actions.
 
-Workspace notification emails for daily Meta reconciliation summaries, EMQ drops, and custom collection-domain attention arrive as formatted HTML and plain-text emails. Daily Meta reconciliation emails skip days with zero event activity, while webhook notifications continue sending JSON payloads.
+Workspace notification emails for Meta reconciliation summaries arrive **weekly on Mondays** as a plain, formatted note covering the completed Monday–Sunday UTC week, skipping weeks with zero Meta activity. Daily reconciliation webhooks (JSON payloads), EMQ drop notices, and optional collection-domain attention emails remain unchanged.
 
 ## Measurement freshness
 
@@ -307,9 +309,9 @@ Reconciliation normally runs daily. History older than 48 hours is stale. When `
 
 | Symptom | Check next |
 | --- | --- |
-| **Not receiving yet** | Confirm the deployed snippet sends an accepted `/v1/arrival` request, then wait for stored arrival evidence. |
+| **Not receiving yet** | Confirm the deployed snippet loads `v4.js` from `cname.plainrouter.app` (or your own subdomain) and sends an accepted `/v1/arrival` request, then wait for stored arrival evidence. |
 | Previously installed, now quiet | Check the selected dates and current site traffic. A quiet window does not erase earlier installation evidence. |
-| Collection hostname removed | Follow [managed-hostname recovery](/signals/configure-dns#cloudflare-removed-the-collection-hostname). |
+| Collection hostname removed | Follow [own-subdomain recovery](/signals/configure-dns#cloudflare-removed-the-collection-hostname). You can switch back to the shared collector snippet (`cname.plainrouter.app`) while recovering your subdomain. |
 | Arrivals appear but conversions do not reach Meta | Check consent, the destination, and the individual event's delivery trace. |
 | Platform numbers are unavailable | Check connection permissions, the selected account, retained dates, and platform read states. |
 | Gateway and Meta conversion counts differ | Review consent-skipped, pending or failed deliveries, late reporting, deduplication, and duplicate integrations. |

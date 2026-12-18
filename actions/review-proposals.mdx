@@ -22,13 +22,15 @@ Counts represent actions, grouped into batches:
 | --- | --- |
 | **Needs your decision** | Pending actions awaiting a human decision, plus halted batches needing attention. A halted batch cannot be approved again. |
 | **In progress** | Executing, executed-pending-verification, compensating, or measuring actions. These states do not establish a verified production outcome. |
-| **Done** | Verified actions with a verified execution receipt. |
+| **Done** | Verified actions with a verified execution receipt, plus dismissed settled items (marked **Dismissed**). Landed changes awaiting their 3-day outcome check show a countdown: **Result in N days**, **Result in N h**, or **Checking result**. |
 | **Approved, not sent** | Historical suggest-only recommendations approved without a Meta write. |
 | **Stopped or failed** | Rejected, blocked, failed, uncertain, or rolled-back actions, plus actions without the required verified receipt. Read the exact status and reason. |
 
 <Warning>
   **Approved, not sent** is separate from **Done**. **Approved without execution** means no Meta write occurred. For production execution acceptance, every action in the batch needs a durable receipt and exact provider verification.
 </Warning>
+
+Reviewers with `decide` permission can clear settled non-automation, non-undo items from **Stopped or failed** using **Dismiss** on a single item or **Dismiss all** when two or more eligible items are shown. Dismissing moves those items to **Done** marked **Dismissed**, makes no change in Meta, and records `batch.dismissed` while preserving the full history in **Audit log**. A dismissed item automatically resurfaces in **Stopped or failed** if new external drift or a later failure occurs.
 
 ## How do I find older actions?
 
@@ -113,6 +115,19 @@ When an action has a stored decision receipt, use **Audit → Download decision 
 
 Agents and server integrations can follow the same stored action outcomes through the [MCP Actions reads](/mcp/tools#read-actions-and-policy) or [Actions API](/api/actions). These interfaces do not approve or reject the batch; the human decision remains in Inbox.
 
+## Undo a landed change
+
+Authorized reviewers with `decide` permission can choose **Undo this change** on a landed item in **Inbox** (or **Undo** in **Audit log**) for landed status changes (`pause` or `resume`), daily-budget changes, or created and duplicated campaigns, ad sets, and ads.
+
+- **Status and daily-budget undos** restore the saved prior value.
+- **Creation and duplication undos** archive the created object in Meta (`ARCHIVED`). Archiving is irreversible: an archived object cannot be turned back on through the Meta API.
+
+Every undo runs through normal policy checks and gets its own decision receipt. An undo action itself cannot be undone.
+
+Plainrouter checks whether the target was edited outside Plainrouter after landing. If the object drifted externally, Plainrouter warns you before you confirm; if an external change already returned the target to its saved prior value, Plainrouter hides the Undo control.
+
+Agents can also request undos through MCP `actions.undo`, governed by **Settings → Agent rules → Undo → Undo changes** ([execution mode and undo rules](/actions/policies-and-safety#execution-mode)). MCP `actions.undo` refuses if the target drifted outside Plainrouter; a person can still review and undo it from **Inbox**.
+
 ## What is the frozen counted evidence?
 
 Supported Meta target proposals capture `counted_evidence` over the last seven completed account-local days at proposal time. Inbox compares Meta inline link clicks and attributed website purchases with Plainrouter arrivals and recorded purchases for that target. Check `coverage.purchases.since` for the purchase cutoff. Money uses major units of the ad account currency; counted values in other currencies are excluded. Inspect the capture time, window, currency and coverage; null means unavailable, not zero. Current evidence can also include `observed_conversions` and a frozen `conversion_definition` with its version and event choices. Later workspace edits do not recalculate that captured definition. See [workspace conversions](/signals/conversions#do-changes-rewrite-existing-tests-or-proposals).
@@ -121,7 +136,7 @@ This snapshot is for review. It does not refresh when you reopen Inbox, establis
 
 ## How are later performance outcomes checked?
 
-For a verified Resume or daily-budget change, the detail pane can show **Comparison**, **After change**, counted arrivals, spend, cost per counted arrival and the loss threshold used. This later comparison answers whether the observed result held within that threshold. It does not replace verification of the original Meta change, measure purchase CPA or prove causal improvement.
+For a verified Pause, Resume, or daily-budget change (including landed automation changes), the detail pane can show **Comparison**, **After change**, counted arrivals, spend, cost per counted arrival and the loss threshold used. This later comparison answers whether the observed result held within that threshold. It does not replace verification of the original Meta change, measure purchase CPA or prove causal improvement.
 
 The comparison uses complete days in the Meta ad account's timezone, with UTC as the fallback. It excludes the provider-write day. The first check is scheduled for one hour after the third complete day following that day; delayed or unavailable data can require bounded retries. The configurable **Outcome check after** delay applies to creative actions, not this management window.
 
@@ -130,7 +145,7 @@ The comparison uses complete days in the Meta ad account's timezone, with UTC as
 | Increase daily budget | The target's three complete days before the write day versus its three complete days after. `lost` means cost per counted arrival increased by more than the loss threshold. |
 | Decrease daily budget | The same before/after target windows. `lost` requires arrivals to fall by more than the threshold and cost per counted arrival to fall by less than that threshold. |
 | Resume | The resumed target versus the rest of the ad account over the same three days after the write day. `lost` means the target's cost per counted arrival exceeds the comparison by more than the threshold. |
-| Pause | Not judged for performance (`pause_not_judged`). Verify the status change through its receipt. |
+| Pause | The whole ad account over the three complete days before the write day versus the rest of the ad account over the three complete days after. `lost` means cost per counted arrival increased by more than the loss threshold. Never creates an automatic inverse proposal. |
 
 The loss threshold uses a percent scale: `25` means 25%, within the policy range 1–999.99. Each compared side needs at least 50 counted arrivals and positive spend. Compared spend must come from retained inventory with coverage for the completed days. Each check reads the arrival count and stored spend again before recording its result.
 
@@ -155,7 +170,7 @@ An eligible check still within its retry window can continue. An expired check c
 
 ### Does a lost outcome create an inverse proposal?
 
-For an eligible verified Resume or daily-budget change, Plainrouter can propose an inverse after recording `lost`. This includes daily-budget changes made by [account rules](/actions/account-rules), as well as eligible changes proposed by people or agents. A rule-made pause is not judged for performance and cannot trigger an inverse. The inverse is a new governed batch, separate from compensation for failed execution:
+For an eligible verified Resume or daily-budget change proposed by a person, an agent, or an [account rule](/actions/account-rules), Plainrouter can propose an inverse after recording `lost`. Landed **Pause** changes and **Automation** changes are judged for performance, but they never create automatic inverse proposals. The inverse is a new governed batch, separate from compensation for failed execution:
 
 | Original action | Proposed inverse |
 | --- | --- |
@@ -168,6 +183,12 @@ The target must still have the budget or active status produced by the original 
 Read `disposition.outcome_payload.inverse` through the [Actions API](/api/actions#read-the-later-outcome-payload) or MCP Actions reads. `status: "proposed"` returns `batch_id`; inspect that batch's policy result and frozen mode. **Ask** waits for approval; **Full** can execute an admitted unprotected inverse automatically. An inverse that increases budget or resumes a campaign/ad set still needs a person approval. Follow its receipt and verification before claiming restoration. The original action's historical result remains recorded.
 
 `status: "inverse_not_proposed"` includes `reason_code`, such as `already_inverse`, `budget_moved`, `status_moved`, `prior_budget_unavailable`, `target_state_unavailable` or `execution_kill_switch`. Inspect current state and the reason before retrying manually. An inverse proposal's own lost outcome does not generate another inverse proposal.
+
+### 7-day counted-conversion review
+
+Separate from the 3-day arrival check, Plainrouter runs a measurement-only 7-day counted-conversion outcome review (`disposition.outcome_7d`). It compares seven complete account-local days before the write day against seven complete account-local days after, using counted conversions and spend.
+
+The review reports `pending`, `judged` (with verdict `held`, `lost`, or `unclear`), `not_measurable`, or `unavailable`. It is exposed in the REST API, MCP reads, and decision receipt exports. It never triggers automatic actions or inverse proposals and never modifies the immutable stored decision receipt.
 
 ## Why are approval controls missing or refused?
 

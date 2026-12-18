@@ -1,12 +1,18 @@
 ---
 title: "Choose a Signals collection hostname and configure CNAME"
 sidebarTitle: "Configure DNS and CNAME"
-description: "Choose your Signals collection-hostname label, add the exact CNAME record, and troubleshoot hostname provisioning and HTTPS validation."
+description: "Optionally upgrade Signals from the shared collector to your own subdomain with one CNAME record, and troubleshoot hostname validation."
 ---
 
-Plainrouter collects Signals through a subdomain you control, such as `collect.example.com`. Connecting this collection domain requires one CNAME record.
+Adding your own collection subdomain is an **optional accuracy upgrade**. New workspaces can start counting visits immediately on Plainrouter's shared collector (`cname.plainrouter.app`) with no DNS changes.
 
-The change applies only to the collection subdomain. It does not move your website, email, or root domain to Plainrouter.
+Upgrade to a subdomain you control (such as `t.example.com` or `collect.example.com`) under **Signals → Install → Better accuracy: use your own subdomain** when you want:
+
+- Stronger resilience against browser restrictions and ad blockers.
+- Returning-visitor recognition across visits.
+- SaaS browser `identify` support.
+
+Connecting your own collection subdomain requires one CNAME record and applies only to that subdomain. It does not move your website, email, or root domain to Plainrouter.
 
 ## Website address or collection domain?
 
@@ -16,7 +22,7 @@ The **collection domain**, such as `collect.example.com`, receives those events.
 
 ## Choose your collection hostname
 
-After saving the website address, **Install** shows **Choose your collection hostname**. Plainrouter suggests `t` on the website's registrable domain. You can keep that label or choose another before provisioning; the domain suffix stays fixed.
+Open **Signals → Install**, expand **Better accuracy: use your own subdomain**, and open **Choose your subdomain**. Plainrouter suggests `t` on your website's registrable domain. You can keep that label or choose another before provisioning; the domain suffix stays fixed.
 
 | Website address | Label you enter | Proposed collection hostname |
 | --- | --- | --- |
@@ -26,9 +32,9 @@ After saving the website address, **Install** shows **Choose your collection hos
 
 Use one label containing 1–63 letters, numbers, or interior hyphens. The form lowercases letters. Dots, underscores, spaces, and leading or trailing hyphens are invalid. Enter `collect`, not `collect.example.com` or `https://collect.example.com`.
 
-Click **Use t** or the button matching your edited label. If the hostname is already allocated, Plainrouter can choose a suffixed label. Use the final **Name** and **Target** shown after provisioning for DNS; do not assume the proposal became the stored hostname unchanged. Once provisioned, the hostname cannot be renamed in this field.
+Choose **Use {label}** (for example, **Use t** or **Use collect**) to confirm. If the hostname is already allocated, Plainrouter can choose a suffixed label. Use the final **Name** and **Target** shown after provisioning for DNS; do not assume the proposal became the stored hostname unchanged. Once provisioned, the hostname cannot be renamed in this field.
 
-This label choice applies to managed-hostname setup (Path A). [Same-origin forwarding](/signals/configure-serving) uses its existing installation flow.
+This label choice applies to adding your own collection subdomain (Path A). [Same-origin forwarding](/signals/configure-serving) uses its separate **Advanced: forward through your own server** flow.
 
 ## How the CNAME works
 
@@ -58,9 +64,9 @@ You can identify the active DNS provider by checking where your domain's nameser
 
 <Steps>
   <Step title="Open the DNS configuration">
-    In Plainrouter, open **Signals** and continue setup.
+    In Plainrouter, open **Signals → Install** and expand **Better accuracy: use your own subdomain**.
 
-    After confirming the hostname on **Install**, **1. Create the CNAME record** displays the exact **Type**, **Name**, and **Target**. If the record is still being prepared, refresh the screen after provisioning; do not invent a target.
+    After confirming your label with **Use {label}**, Plainrouter displays the exact **Type**, **Name**, and **Target** for your CNAME record. If the record is still being prepared, refresh the screen after provisioning; do not invent a target.
   </Step>
   <Step title="Add the CNAME record">
     In your DNS provider, create the CNAME using the collection domain as its name and the Plainrouter target as its value.
@@ -95,7 +101,7 @@ Some providers automatically append your root domain to the **Name** field. If e
 
 Cloudflare validates ownership and HTTPS after the CNAME points to Plainrouter. Plainrouter no longer polls the collection hostname in the background. On **Install**, click **Check status** after saving or correcting DNS; keeping the page open alone does not request a provider status check.
 
-When the collection hostname is active, **2. Add the browser snippet** provides the generated code. Keep the CNAME in place after setup completes.
+When the collection hostname is active, **Install tracking** updates your snippet URL from `https://cname.plainrouter.app/s/v4.js` to `https://<your-subdomain>/s/v4.js`. Replace the older snippet on your website with the updated snippet so traffic moves to your subdomain, and keep the CNAME in place after switching.
 
 ## Troubleshoot validation
 
@@ -126,10 +132,10 @@ DNS updates can take longer than the provider's dashboard suggests. Leave the CN
 
 ### Cloudflare removed the collection hostname
 
-If Plainrouter reports **Cloudflare removed this collection hostname**, choose **Re-provision hostname** and complete the managed-hostname setup again. Plainrouter stops retrying the removed hostname, and installation cannot verify green while that state remains.
+If Plainrouter reports **Cloudflare removed this collection hostname**, choose **Set up again** to provision a replacement subdomain. While you recover the subdomain, you can replace the old subdomain snippet on your website with the shared collector snippet (`https://cname.plainrouter.app/s/v4.js`) so arrival counting continues without interruption. Plainrouter stops retrying the removed hostname, and your own-subdomain configuration cannot verify active while that state remains.
 
-Re-provisioning creates a new current hostname record and preserves the removed record as history. Check the DNS instructions shown for the replacement, then wait for HTTPS validation and repeat the installation check. This recovery applies to managed-hostname installations.
+Setting up again creates a new current hostname record and preserves the removed record as history. Check the DNS instructions shown for the replacement, wait for HTTPS validation with **Check status**, and then replace the website snippet with the replacement subdomain's snippet. This recovery applies to own-subdomain installations.
 
 ## Next step
 
-After the collection domain becomes active, [install the Signals pixel](/signals/install-pixel) and wait for the first qualifying arrival.
+After your collection subdomain becomes active, replace your existing snippet with the updated one in [Install the Signals pixel](/signals/install-pixel) and confirm `v4.js` loads from your subdomain.

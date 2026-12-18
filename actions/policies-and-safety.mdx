@@ -17,7 +17,15 @@ The current dashboard labels the permission-based **Custom** mode **Auto**; its 
 | **Custom** (`auto`) | Only action types enabled under **What agents can do on their own** can proceed without individual approval. Other admitted changes wait for a person. |
 | **Full** (`full`) | Admitted agent changes can proceed without individual approval, including supported budget raises and campaign/ad-set activation. Explicit policy blocks still prevent execution. |
 
-New workspaces default to Ask. Select a mode and choose **Save**. Custom's switches cover pauses, uploads, paused ad creation, activation, campaign/ad-set creation, budget changes and automation permissions. Every required permission in a mixed batch must allow the action before that batch can run unattended.
+New workspaces default to Ask. Select a mode and choose **Save**. Custom's switches cover pauses, uploads, paused ad creation, activation, campaign/ad-set creation, budget changes, **Undo → Undo changes** (`undo_changes`, off by default), and automation permissions. Every required permission in a mixed batch must allow the action before that batch can run unattended.
+
+Agent undo requests (`actions.undo`) follow the workspace mode:
+
+- **Ask**: Wait in **Inbox** for a person with `decide` permission.
+- **Custom** (labeled **Auto** in Agent rules): Governed by **Undo → Undo changes** (`undo_changes`) alone, while Custom's budget-raise and launch-budget limits still apply when an undo raises a budget or activates a paused object.
+- **Full**: Admitted agent undos run automatically, but remain blocked by an execution kill switch, workspace pause, or external drift on the target.
+
+See [Undo a landed change](/actions/review-proposals#undo-a-landed-change) for supported undo actions and drift handling.
 
 The agent-mode decision does not expand the key's workspace, Meta ad account, scopes or grant. It does not make an unsupported action available. Older `suggest_only`, `auto_with_limits` and `full_auto` values belong to historical batch snapshots; they are not additional current choices.
 
@@ -61,13 +69,15 @@ This check does not undo provider work that already started. Inspect the existin
 
 ### Stored outcome check delay
 
-Stored proposals can carry a delay before checking a verified creative action's provider outcome. The accepted range is 1–168 hours. Resume and daily-budget changes use a separate window of three complete account-local days after the provider-write day, with the first check scheduled one hour after that window ends. See [outcome windows and prerequisites](/actions/review-proposals#how-are-later-performance-outcomes-checked).
+Stored proposals can carry a delay before checking a verified creative action's provider outcome. The accepted range is 1–168 hours. Pause, Resume, and daily-budget changes—including landed automation changes—use a separate window of three complete account-local days after the provider-write day, with the first check scheduled one hour after that window ends. See [outcome windows and prerequisites](/actions/review-proposals#how-are-later-performance-outcomes-checked).
 
 ### Stored loss threshold
 
 The stored percentage classifies a measurable management outcome as `held` or `lost`. The accepted range is 1–999.99%; the API retains the field name `anomaly_threshold_percent`. Inbox records the threshold used with the comparison.
 
-The comparison uses eligible counted arrivals and retained Meta spend, not purchase CPA or aggregate Signals reconciliation. A `lost` verdict can create a separate [inverse proposal](/actions/review-proposals#does-a-lost-outcome-create-an-inverse-proposal), with current-state checks and Ask/Full approval behavior. It does not directly compensate the original action. Check the recorded proposal before submitting another change; neither verdict guarantees future performance.
+The 3-day comparison uses eligible counted arrivals and retained Meta spend, not purchase CPA or aggregate Signals reconciliation. For eligible Resume and daily-budget changes, a `lost` verdict can create a separate [inverse proposal](/actions/review-proposals#does-a-lost-outcome-create-an-inverse-proposal), with current-state checks and Ask/Full approval behavior; Pause and automation changes are judged without creating automatic inverse proposals. An inverse proposal does not directly compensate the original action. Check the recorded proposal before submitting another change; neither verdict guarantees future performance.
+
+Plainrouter also runs a separate, measurement-only 7-day counted-conversion outcome review (`disposition.outcome_7d`) comparing seven complete account-local days before and after the change. It never triggers automatic actions or modifies immutable receipts.
 
 ## What happened to the older policy controls?
 

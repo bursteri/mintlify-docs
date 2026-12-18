@@ -3,36 +3,36 @@ title: "Install the Signals pixel"
 description: "Add consent-aware browser measurement to your website and complete setup with the first qualifying Signal arrival."
 ---
 
-The Signals pixel sends one identity-free arrival per document load through your collection domain. Conversion events and identity follow the workspace's jurisdiction policy: strict-EU collection requires a complete advertising grant; an eligible global policy can use its legitimate-interest path unless opted out. [Policy and consent behavior](/signals/overview#consent-behavior). Plainrouter gives each workspace a unique Signals snippet with its publishable key and collection URL.
+The Signals pixel sends one identity-free arrival per document load through Plainrouter's shared collector (`cname.plainrouter.app`) or your optional own collection subdomain. Conversion events and identity follow the workspace's jurisdiction policy: strict-EU collection requires a complete advertising grant; an eligible global policy can use its legitimate-interest path unless opted out. [Policy and consent behavior](/signals/overview#consent-behavior). Plainrouter gives each workspace a unique Signals snippet with its publishable key and collection URL.
 
 <Info>
-  The browser setup path completes after Plainrouter receives a real eligible arrival. Managed-hostname setup can also recognize qualifying verified server revenue. The identity-free server verification event is a diagnostic and does not complete onboarding.
+  The browser setup path completes after Plainrouter receives a real eligible arrival. Signals setup can also recognize qualifying verified server revenue. The identity-free server verification event is a diagnostic and does not complete onboarding.
 </Info>
 
 ## Before you begin
 
 You need:
 
-- A collection domain that shows as active in Plainrouter.
+- A saved website address in **Signals → Set up Signals** (**Set up tracking**).
 - Access to the shared `<head>` template or site-wide code injection setting for your website.
-- Permission to deploy changes to the domain connected to the workspace's Signals setup.
+- Permission to deploy changes to the website connected to the workspace's Signals setup.
 
-If your collection domain is still pending, complete [Configure DNS and CNAME](/signals/configure-dns) first.
+You do not need DNS changes to start counting visits. If you want to upgrade to your own collection subdomain for stronger browser resilience, returning-visitor recognition, or SaaS browser `identify`, see [Configure DNS and CNAME](/signals/configure-dns).
 
 ## Install the pixel
 
 <Steps>
   <Step title="Copy your snippet">
-    Open **Signals** and choose **Continue install** (before the first arrival) or **View install** (once receiving) in the **Collection** status cell. For managed-hostname setup, confirm your [collection-hostname label](/signals/configure-dns#choose-your-collection-hostname) and add the CNAME. When the hostname is active, find **2. Add the browser snippet**.
+    Open **Signals** and choose **Continue install** (before the first arrival) or **View install** (once receiving) in the **Collection** status cell to open **Install tracking**.
 
-    Click **Copy snippet**. Use the complete snippet exactly as Plainrouter provides it. Its key and script URL are unique to your workspace.
+    New workspaces start immediately on Plainrouter's shared collector (`collection: "shared"`), so your snippet is ready right away without waiting for DNS. Click **Copy snippet** and use the complete snippet exactly as Plainrouter provides it. Its key and script URL are unique to your workspace.
 
-    Before the first arrival, **Dashboard** also displays the installation instructions, and **Signals** shows **Continue install** in its **Collection** status cell (switching to **View install** once receiving). Once your hostname is provisioned, you can copy its CNAME and snippet directly from the setup screen.
+    Before the first arrival, **Dashboard** also displays the ready snippet. If you later expand **Better accuracy: use your own subdomain** (`collection: "own_subdomain"`) and activate your CNAME, Plainrouter updates the snippet URL to `https://<your-subdomain>/s/v4.js`. Replace the older snippet on your site when switching to your own subdomain.
   </Step>
   <Step title="Add it to every page">
-    Paste the snippet immediately before the closing `</head>` tag in your site-wide layout.
+    Paste the snippet directly before the closing `</head>` tag in your site-wide layout. When Plainrouter's consent banner is enabled, paste the snippet directly in `<head>` **above** any Google or Microsoft Ads (UET) tags, and do not load it through Google Tag Manager.
 
-    Your snippet follows this structure:
+    On the shared collector, your snippet follows this structure:
 
     ```html
     <script>
@@ -41,17 +41,15 @@ If your collection domain is still pending, complete [Configure DNS and CNAME](/
       };
       signalq("init", { key: "YOUR_PUBLISHABLE_KEY" });
     </script>
-    <script async src="https://YOUR_COLLECTION_DOMAIN/s/v4.js"></script>
+    <script async src="https://cname.plainrouter.app/s/v4.js"></script>
     ```
 
-    Keep the initialization block before the asynchronous script. This preserves commands that run while the pixel is loading.
+    Once you switch to your own collection subdomain, the script URL changes to `https://YOUR_COLLECTION_DOMAIN/s/v4.js`. Keep the initialization block before the asynchronous script so commands queued while the pixel loads are preserved.
   </Step>
   <Step title="Deploy and visit your site">
-    Publish the change, then open any page on the connected website.
+    Publish the change, then open any page on the connected website in a new tab. Plainrouter marks setup as **Verified** automatically once the first qualifying arrival is stored.
 
-    For managed-hostname setup, choose **I’ve added the CNAME and snippet** after installing. This records your setup path; the **Verified** status still requires stored arrival evidence.
-
-    Use the network checks below to confirm that the pixel loads and sends an arrival. Then test your consent integration separately for conversion events and Meta delivery. You can use **Connect or manage Meta** on Install when you are ready; Meta setup is not required for the arrival check.
+    Use the network checks below to confirm that the pixel loads and sends an arrival. Then test your consent integration separately for conversion events and Meta delivery. Choose **Connect Meta** on **Install tracking** whenever you are ready; Meta setup is not required for the arrival check.
   </Step>
 </Steps>
 
@@ -63,7 +61,7 @@ If your collection domain is still pending, complete [Configure DNS and CNAME](/
 
 Start with the [Plainrouter CMP overview](/consent/overview) for consent-management capabilities, recorded choices and cookie declarations. The shared snippet on this page remains the installation used by the included banner.
 
-Open **Signals → Install → Consent banner**. A workspace manager can enable **Show the Plainrouter consent banner** and optionally **Show a floating reopen control**. Use the included banner when your site does not already have a consent platform; supported external sources can take precedence. Verify actual grant, rejection and withdrawal behavior using [Track events and consent](/signals/track-events#how-does-the-snippet-choose-a-consent-source).
+Open **Signals → Install → Consent banner**. A workspace manager can enable **Show the Plainrouter consent banner** and optionally **Show a floating reopen control**. When enabled, paste the snippet directly in `<head>` above any Google and Microsoft Ads (UET) tags rather than loading it through Google Tag Manager. Use the included banner when your site does not already have a consent platform; supported external sources can take precedence. Verify actual grant, rejection and withdrawal behavior using [Track events and consent](/signals/track-events#how-does-the-snippet-choose-a-consent-source).
 
 The banner does not automatically block unrelated scripts installed by your CMS, plugins or tag manager. Use [Cookie scan and declaration](/signals/cookie-scan) to inspect pre-consent activity and publish the observed inventory.
 
@@ -87,36 +85,38 @@ When the banner is enabled, same-origin forwarding (Path B) keeps it for all vis
 
 ### What must I change when turning the banner off?
 
-After saving **Off, I handle consent myself**, replace any pasted consent-hook block with the current **Install** page version. Remove `window.plainrouterWhenPolicyReady` wrappers and restore normal GTM triggers in place of `plainrouter_policy_ready`. The Off installation block supplies no Google/UET defaults; your CMP or consent integration must own defaults, saved choices, updates and withdrawal. Do not replace an unknown decision with a grant.
+After saving **Off, I handle consent myself**, replace any older pasted consent-hook block with the current **Install tracking** snippet. If an older installation used `window.plainrouterWhenPolicyReady` wrappers or a GTM `plainrouter_policy_ready` trigger, remove them and restore normal tag triggers. When the banner is off, the snippet supplies no Google/UET defaults; your CMP or consent integration must own defaults, saved choices, updates, and withdrawal. Do not replace an unknown decision with a grant.
 
 The current v4 asset respects Off for automatic display, the floating reopen button and `window.plainrouter("consent", "open")`. Test fresh, stored-choice and withdrawal cases after replacing the website code. Changing the workspace setting cannot rewrite an older pasted snippet or configure unrelated tags for you.
 
 ### What changes for Google and Microsoft UET tags?
 
-Reopen Install and copy the **complete current snippet and consent instructions** when adopting the region-aware setup. Replace the old block once; keep one queued `init` above vendor measurement. Updating the hosted v4 asset alone does not rewrite an older pasted consent block.
+When Plainrouter's consent banner is enabled, paste the current **Install tracking** snippet directly in `<head>` **above** your Google (`gtag.js` / Google Tag Manager) and Microsoft Ads (UET) tags. Do not add the Plainrouter snippet through Google Tag Manager.
 
-When using Plainrouter's banner, follow the supplied `window.plainrouterWhenPolicyReady` wrapper or GTM `plainrouter_policy_ready` trigger for every Google/UET tag and measurement command. Leave the CMP loader unwrapped and keep the existing `dataLayer`. The generated block handles region results, denied fallback, stored choices and later changes; do not replace a missing result with a grant. If the Plainrouter surface is disabled, your selected CMP owns vendor defaults and updates.
+You no longer need to wrap Google or UET tags in `window.plainrouterWhenPolicyReady(...)` or configure a GTM `plainrouter_policy_ready` trigger. The snippet sets denied Google Consent Mode v2 and UET defaults immediately, then updates them automatically from the visitor's choice and saved preferences. Existing `window.plainrouterWhenPolicyReady(...)` wrappers remain supported for backward compatibility, and Plainrouter yields if an external CMP has already set consent on the page. Starting in `v4.1.45`, the snippet also preserves the outermost `window.dataLayer.push` wrapper when `gtag.js` or GTM loads after `v4.js`.
+
+If you are migrating from an older consent-hook block, reopen **Install** and replace the old block with the current snippet once, keeping one queued `init` above vendor measurement. Updating the hosted v4 asset alone does not rewrite an older pasted block. If the Plainrouter banner is disabled, your external CMP owns vendor defaults and updates.
 
 Verify fresh, stored-denial and withdrawal cases using [Track events and consent](/signals/track-events#verify-grant-partial-consent-and-withdrawal). Google/UET browser-tag guidance does not establish support for a server-side advertising destination.
 
 ## Can an AI assistant read my installation instructions?
 
-Yes. With a production [Read workspace key](/mcp/workspace-tokens), call [`get_install_instructions`](/mcp/tools#get_install_instructions). A single-workspace key needs no arguments; a multi-workspace key needs `workspace_id`. Confirm the returned workspace, then use its existing CNAME and snippet. The call is read-only and reports stored `first_arrival` state; it does not provision DNS or install code.
+Yes. With a production [Read workspace key](/mcp/workspace-tokens), call [`get_install_instructions`](/mcp/tools#get_install_instructions). A single-workspace key needs no arguments; a multi-workspace key needs `workspace_id`. Confirm the returned workspace, check `collection` (`"shared"` or `"own_subdomain"`), and use the returned snippet. New workspaces return the ready shared-collector snippet immediately, with `cname` included as optional upgrade material if you choose to add your own subdomain. The call is read-only and reports stored `first_arrival` state; it does not provision DNS or install code.
 
-This tool supports managed hostnames only. A null snippet means the hostname is not ready; finish setup in Install. For same-origin forwarding, use [Configure serving](/signals/configure-serving).
+For same-origin forwarding, use [Configure serving](/signals/configure-serving).
 
 ## Verify the installation
 
 To test browser collection, open your browser's developer tools and reload the page:
 
 1. Select the **Network** tab.
-2. Search for `v4.js` and confirm it loads from your collection domain.
+2. Search for `v4.js` and confirm it loads from `cname.plainrouter.app` (or your own collection subdomain).
 3. Search for `arrival` and confirm one `POST /v1/arrival` request receives `202`. This request occurs before consent evaluation, including when consent is denied or has not been provided.
 4. Grant all three advertising permissions through your consent integration. Confirm the separate `PageView` request to `/v1/events` succeeds.
 
 On a same-origin installation, these requests use the generated forwarding prefix on your website. Confirm both the script and collector requests stay on that origin. Use the [same-origin request checklist](/signals/configure-serving#what-should-i-see-in-the-network-panel) if they return HTML, redirect, or lose the prefix. An accepted arrival confirms edge receipt; setup completes after the arrival is stored for the workspace.
 
-If a Meta dataset is connected, grant advertising consent before checking the managed browser Pixel with Meta's Chrome extension. The [Meta Pixel Helper guide](https://plainrouter.com/library/meta-pixel-helper) explains its statuses and what it cannot see, such as server-side events.
+If a Meta dataset is connected, grant advertising consent before checking the managed browser Pixel with Meta's Chrome extension (or test from an eligible no-banner global region described below). The [Meta Pixel Helper guide](https://plainrouter.com/library/meta-pixel-helper) explains its statuses and what it cannot see, such as server-side events.
 
 ### Does the consent message verify installation?
 
@@ -144,7 +144,9 @@ The collector retains the UTC-hour timestamp, workspace and policy context, and 
 
 The arrival has no visitor identifier, IP address, raw user-agent string, full referrer URL, arbitrary query parameters, or commerce payload. The generated arrival ID identifies the arrival record, not a visitor or session. Keep personal data out of website paths and campaign labels; permitted strings are not automatically scrubbed of personal information.
 
-For the consent-based checks above, the separate `/v1/events` path requires `consent_basis: "consent"` and `granted` values for `ad_storage`, `ad_user_data` and `ad_personalization`. Eligible global-policy events use the separate [legitimate-interest path](/signals/overview#how-does-the-global-policy-differ). After the first complete grant, the collector sends a consented `PageView`. This event does not add a second arrival to the arrival total. Events requested before consent are not replayed retroactively.
+For the consent-based checks above, the separate `/v1/events` path requires `consent_basis: "consent"` and `granted` values for `ad_storage`, `ad_user_data` and `ad_personalization`. After the first complete grant, the collector sends a consented `PageView`. This event does not add a second arrival to the arrival total. Events requested before consent are not replayed retroactively.
+
+Under the global policy (**Only where the law requires it**), for visitors in known countries outside strict consent regions, the US, and US territories with no browser GPC or opt-out signal, Plainrouter sends deduplicated Meta browser Pixel and server CAPI `PageView` events without waiting for a banner grant. For those allowed no-banner visitors only, `v4.js` preloads `https://connect.facebook.net/en_US/fbevents.js` early; visitors in strict-EU regions, the US and US territories, unknown countries, or with GPC/opt-out remain held until eligible consent is granted. See [How does the global policy differ?](/signals/overview#how-does-the-global-policy-differ).
 
 Arrival requests are not retried, queued in the browser, or resent by beacon. A failed request can therefore leave that document load uncounted.
 
@@ -154,38 +156,38 @@ Arrival requests are not retried, queued in the browser, or resent by beacon. A 
 
 ## Content Security Policy
 
-If your website uses a Content Security Policy, allow the collection domain in both places:
+If your website uses a Content Security Policy, allow your active collector origin in both directives:
 
-- Add `https://YOUR_COLLECTION_DOMAIN` to `script-src`.
-- Add `https://YOUR_COLLECTION_DOMAIN` to `connect-src`.
+- While using the shared collector, add `https://cname.plainrouter.app` to `script-src` and `connect-src`.
+- Once you switch to your own collection subdomain, add `https://YOUR_COLLECTION_DOMAIN` to `script-src` and `connect-src`.
 - Apply your site's nonce or hash policy to the inline initialization block.
 
 For Path B, allow the website's same-origin script and requests in the applicable directives; an existing `'self'` source may cover them. Keep the inline initialization block under your nonce or hash policy. See [same-origin CSP troubleshooting](/signals/configure-serving#csp-blocks-the-script-or-a-request).
 
-You may need to allow `https://connect.facebook.net` in `script-src` after you [connect Meta](/signals/connect-meta). The Meta library loads only after advertising consent is granted.
+You may need to allow `https://connect.facebook.net` in `script-src` after you [connect Meta](/signals/connect-meta). The Meta library loads after advertising consent is granted, or early for eligible no-banner global-policy visitors outside strict consent regions, the US, and US territories without GPC/opt-out.
 
 ## Troubleshoot
 
 ### Why do Dashboard and Signals still show installation instructions?
 
-The workspace has not recorded its first arrival. Check that your deployed page loads `v4.js` and sends an accepted arrival request, then allow the screen to refresh. Copying the snippet, confirming installation, or sending an API verification event does not replace a real browser arrival. Follow the [installation checks](#verify-the-installation) to distinguish an edge receipt from stored collection.
+The workspace has not recorded its first arrival. Check that your deployed page loads `v4.js` and sends an accepted arrival request, then allow the screen to refresh. Copying the snippet or sending an API verification event does not replace a real browser arrival. Follow the [installation checks](#verify-the-installation) to distinguish an edge receipt from stored collection.
 
 ### The script does not load
 
 - Confirm the snippet appears in the rendered page source.
 - Clear your site cache or CDN cache after deploying.
 - Disable content blockers while testing.
-- If your site uses a Content Security Policy, allow your collection domain in `script-src`. The initialization block must also follow your site's nonce or hash policy for inline scripts.
+- If your site uses a Content Security Policy, allow `https://cname.plainrouter.app` (or your own collection subdomain) in `script-src`. The initialization block must also follow your site's nonce or hash policy for inline scripts.
 
 ### The event request is blocked
 
-- Allow your collection domain in the `connect-src` directive of your Content Security Policy.
+- Allow `https://cname.plainrouter.app` (or your own collection subdomain) in the `connect-src` directive of your Content Security Policy.
 - Confirm you installed the snippet on a domain allowed by the workspace's Signals setup.
 - Confirm the publishable key and script URL came from the same Plainrouter snippet.
 
 ### Signal setup still shows as incomplete
 
-Confirm the collection hostname is active, `v4.js` loads, and `/v1/arrival` is accepted. A missing or invalid publishable key or unauthorized website origin is rejected without recording an arrival. A `429` means an arrival rate limit was reached. Fix the cause and reload the page; the snippet does not retry an arrival on its own. The identity-free verification event cannot replace a real arrival.
+Confirm `v4.js` loads and `/v1/arrival` is accepted. If you switched to your own collection subdomain, also confirm that hostname is active and that you replaced the older snippet on your site. A missing or invalid publishable key or unauthorized website origin is rejected without recording an arrival. A `429` means an arrival rate limit was reached. Fix the cause and reload the page; the snippet does not retry an arrival on its own. The identity-free verification event cannot replace a real arrival.
 
 ### An older installation behaves differently
 

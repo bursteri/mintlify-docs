@@ -5,7 +5,7 @@ license: Proprietary
 compatibility: Requires a Plainrouter workspace and the credential or workspace-key tier required by the selected workflow. Public discovery does not authorize tool calls.
 metadata:
   product: Plainrouter
-  documentation_revision: "2026-12-09"
+  documentation_revision: "2026-12-18"
 ---
 
 # Use Plainrouter safely
@@ -88,6 +88,7 @@ Revoking a Management key does not revoke workspace keys it issued.
   retired. An older SDK method or stored grant cannot restore them.
 - Reuse the same idempotency key when retrying the same intent after a timeout.
 - On `database_busy` (`503` with `Retry-After: 5`), retry shortly; on `database_busy_partial` (`503` without `Retry-After`), check the current state before retrying because an earlier write already committed.
+- When undoing a landed change through `actions.undo`, supply `action_id` with a Write key (`actions.propose` / `propose-actions`). Agent undos follow Ask, Custom (**Undo changes** / `undo_changes`, plus raise/launch limits), and Full, and refuse if the object changed outside Plainrouter (`changed_outside_plainrouter`). Direct `rollback` proposals remain refused.
 - When importing creatives by URL through `launch.creatives.store-from-url`, start with `url` (plain ASCII/punycode HTTPS) to receive a `pending` `import.id`, then poll the same tool with `import_id` until `status` is `done` or `failed`. Published SDK packages predate the REST `202` async URL-import contract.
 - An approved batch can still be blocked before its first Meta write if the
   approving person loses permission. Inspect `approver_permission_revoked` and
@@ -97,9 +98,8 @@ Revoking a Management key does not revoke workspace keys it issued.
 
 1. With a production Read workspace key and an active operation grant, call
    `get_install_instructions` with no arguments and confirm the workspace.
-2. Return its managed-hostname CNAME, snippet, and `first_arrival` state as supplied.
-   Do not invent missing material or mutate DNS. A null snippet needs dashboard
-   setup; same-origin forwarding is unsupported by this tool.
+2. Return its `collection` mode (`shared` on `cname.plainrouter.app` without DNS, or `own_subdomain`), snippet, optional CNAME upgrade details, and `first_arrival` state as supplied.
+   Do not invent missing material or mutate DNS. Browser `identify` requires `own_subdomain` (`needs_own_subdomain` on shared); same-origin forwarding is unsupported by this tool.
 3. Call `get_arrivals_comparison` with `days` of 7, 30, or 90 (default 7), or
    `months: 12` instead of days for a 12-calendar-month window. Use only a window
    allowed by the plan and explicit shorter workspace setting; an oversized
@@ -108,8 +108,10 @@ Revoking a Management key does not revoke workspace keys it issued.
    Neither tool accepts `account_id` or supplies Actions proposal evidence.
 
 Read the [tool contracts](https://plainrouter.com/docs/mcp/tools#get_install_instructions).
-The production prompts `install_the_count`, `claimed_vs_counted`, and
-`signal_health` provide static instructions without arguments. Prompt retrieval
+The production prompts `install_the_count`, `claimed_vs_counted`,
+`parallel_run_readout` (optional `started_on` date, default 21 days ago UTC), and
+`signal_health` provide reusable instructions; the server also exposes three built-in
+agent skills via `io.modelcontextprotocol/skills`. Prompt retrieval
 requires a workspace key; it does not run the referenced tool. Preserve tool
 scope and approval requirements after loading a prompt.
 
@@ -206,4 +208,4 @@ and [current tools](https://plainrouter.com/docs/mcp/tools#which-test-and-legacy
 
 Use a [Reporting key](https://plainrouter.com/docs/api/reporting) for its narrow report/inventory subset, not feedback or diagnostic writes. General Read keys are not exclusively read-only. Reporting keys can call permitted MCP report tools, including `get_monthly_statements`; they cannot download the whole attribution record. Preserve coverage, currencies, missing values, statement versions and each section's actual date window. [Record limits](https://plainrouter.com/docs/signals/records-and-statements).
 
-[Automations](https://plainrouter.com/docs/actions/automations) require separate authorization. Ask refuses agent create/update/turn-on instead of queuing approval. Full permits admitted authoring; Custom (dashboard Auto, API `auto`) checks automation and underlying-action permissions. Creation saves off; update and turn-on need the current revision ID. Enabled automations continue across mode changes while their authorizing access remains valid. Turn off explicitly to stop future checks; follow resulting actions through exact provider verification.
+[Automations](https://plainrouter.com/docs/actions/automations) require separate authorization. Ask refuses agent create/update/turn-on instead of queuing approval. Full permits admitted authoring; Custom (dashboard Auto, API `auto`) checks automation and underlying-action permissions. Creation saves off; update and turn-on need the current revision ID. Enabled automations continue across mode changes while their authorizing access remains valid. Turn off explicitly to stop future checks; inspect `track_record` on `actions.automations.show`, follow resulting actions through exact provider verification, and note that automation outcomes are judged without automatic reversals.

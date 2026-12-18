@@ -65,6 +65,8 @@ To inspect a returned action, request `/actions/{action}?account_id=91` and use 
 
 Batch action reads also accept `limit` from 1–100 (default 25). Pass `data.next_cursor` as integer `cursor`, keeping the batch and account, until null. Inspect `data.total`, `data.truncated` and `data.continuation`. A partial action page cannot establish that the whole batch completed.
 
+Action reads also include two additive diagnostic fields when recorded: `last_failure` (`{ code, classification }` or `null`, using closed failure codes with no raw provider text) and `changed_outside_plainrouter` (`{ field, expected, observed, first_seen_at }` or `null`) when Plainrouter detects that a landed target drifted outside Plainrouter.
+
 ### Identify rule and outcome-generated proposals
 
 Read `proposer.type` before interpreting an action's `evidence`. For system proposals, the [published OpenAPI schema](https://plainrouter.com/openapi.json) supports two evidence shapes:
@@ -93,12 +95,14 @@ When recorded, `disposition.outcome_payload` contains the later comparison. Read
 | `status`, `observed_at`, `reason_code`, `reason` | Measurement state, observation time and available explanation. `measurable`, `not_measurable` and `unavailable` are distinct states. |
 | `baseline`, `metrics` | Compared sides, each with `scope`, `days`, `timezone`, `currency`, `spend_minor`, `counted_arrivals` and `cost_per_counted_arrival_minor` for management outcomes. |
 | `inverse` | When recorded, a separate inverse proposal: `status: "proposed"` with `batch_id`, or `status: "inverse_not_proposed"` with `reason_code`. This is not proof of execution or restoration. |
-| `metrics.verdict` | `held` or `lost` for an eligible comparison; `not_judged` for Pause, or null when no verdict is established. |
+| `metrics.verdict` | `held` or `lost` for an eligible comparison (including Pause and automation actions), or null when no verdict is established. |
 | `metrics.loss_threshold_percent` | The percentage used for that check. Do not replace it with a later policy value. |
 
 Here, spend and cost use ISO currency minor units, with decimal strings where needed. The cost can contain fractional minor units. These are different from the decimal currency amounts in inventory `metrics.spend` and Meta's budget-unit representation. Preserve precision and use the accompanying currency when displaying them.
 
-Resume compares the target with the rest of the ad account over the same completed days. Budget changes compare the target before and after the provider-write day. See [comparison windows, freshness and loss rules](/actions/review-proposals#how-are-later-performance-outcomes-checked). A missing payload or null count is unknown. A lost result can create an [inverse proposal](/actions/review-proposals#does-a-lost-outcome-create-an-inverse-proposal) governed by the selected mode; follow its batch and verification separately.
+Resume compares the target with the rest of the ad account over the same completed days. Pause actions are judged at account scope (`scope: "account"` before versus `"rest_of_account"` after) and do not generate an inverse proposal. Budget changes compare the target before and after the provider-write day. Automation actions are also judged under these outcome checks. See [comparison windows, freshness and loss rules](/actions/review-proposals#how-are-later-performance-outcomes-checked). A missing payload or null count is unknown. A lost result on an eligible action can create an [inverse proposal](/actions/review-proposals#does-a-lost-outcome-create-an-inverse-proposal) governed by the selected mode; follow its batch and verification separately.
+
+Separately from `outcome_payload`, `disposition.outcome_7d` records a measurement-only 7-day counted-conversion review with status `pending`, `judged` (`held`, `lost`, or `unclear`), `not_measurable`, or `unavailable`. It never triggers actions or modifies stored receipts.
 
 ### Which conversion definition did the evidence use?
 
@@ -118,11 +122,11 @@ curl --fail-with-body --get \
   --data-urlencode 'account_id=91'
 ```
 
-The [policy response reference](/api/actions/actionreadapi/get-action-policy) defines the current policy fields: `id`, `workspace_id`, `execution_mode`, `outcome_check_after_hours`, and `anomaly_threshold_percent`. If no policy has been saved, the read returns effective defaults with `id: null`; it does not create a policy. This is the **current** policy, not the frozen mode or policy evidence from an earlier proposal. Review [policy and safety](/actions/policies-and-safety) before interpreting execution permissions.
+The [policy response reference](/api/actions/actionreadapi/get-action-policy) defines the current policy fields, including `id`, `workspace_id`, `execution_mode`, `outcome_check_after_hours`, `anomaly_threshold_percent`, and Custom-mode `auto_permissions` (including `auto_permissions.undo_changes` for governed undos). If no policy has been saved, the read returns effective defaults with `id: null`; it does not create a policy. This is the **current** policy, not the frozen mode or policy evidence from an earlier proposal. Review [policy and safety](/actions/policies-and-safety) before interpreting execution permissions.
 
 ## Retrieve a decision receipt
 
-Request `/actions/{action}/decision-receipt?account_id=91` with the same headers. The [decision-receipt reference](/api/actions/actionreadapi/get-decision-receipt) defines its response. The stored `document` records the terminal outcome and available verification evidence. `document_sha256` is a digest of the canonical document, not the downloaded JSON file's formatting; `chain_entry` identifies the receipt's audit event.
+Request `/actions/{action}/decision-receipt?account_id=91` with the same headers. The [decision-receipt reference](/api/actions/actionreadapi/get-decision-receipt) defines its response. The stored `document` records the terminal outcome and available verification evidence. Newer receipts (`schema_version` 6–8) also include `document.values` (`before`, `after`, and `changed`) and `document.undo` when applicable; older receipts omit those fields. `document_sha256` is a digest of the canonical document, not the downloaded JSON file's formatting; `chain_entry` identifies the receipt's audit event.
 
 The stored `document`, digest, and chain reference remain immutable. The separate `disposition` can reflect later recovery; do not include it when checking `document_sha256`. A receipt may not exist yet, and a receipt can describe failure. Check its terminal status and verification evidence before reporting success. This endpoint exposes one scoped receipt, not the complete workspace audit export. See [receipt interpretation and integrity limits](/actions/audit-log#download-an-action-decision-receipt).
 
@@ -156,7 +160,7 @@ curl --fail-with-body \
   --data-binary @proposal.json
 ```
 
-A successful request returns HTTP `200`. Use the [dry-run response reference](/api/actions/actiondryrunapi/preview-actions) and inspect **every** action's `status`. An `evaluated` item has a policy prediction, not execution availability or success. `approval_required` and `would_auto_execute` reflect the combined batch prediction, not approval or execution. `diff.before` contains state available to policy evaluation; an empty object or array does not mean a known zero or absent provider object. `diff.proposed` is the normalized action, not a request sent to Meta. A `dry_run_unavailable` item needs a persisted Action row and has a reason instead of a policy prediction or diff. HTTP `200` alone does not mean every action was evaluated.
+A successful request returns HTTP `200`. Use the [dry-run response reference](/api/actions/actiondryrunapi/preview-actions) and inspect **every** action's `status`. An `evaluated` item has a policy prediction, not execution availability or success. `approval_required` and `would_auto_execute` reflect the combined batch prediction, not approval or execution. `diff.before` contains state available to policy evaluation; an empty object or array does not mean a known zero or absent provider object. `diff.proposed` is the normalized action, not a request sent to Meta. Each evaluated action also includes a `meta_check` object (`status`: `passed`, `failed`, `unavailable`, `waits_for_parent`, or `not_checked`; `errors`; and `note`) summarizing Meta's pre-check for creation actions. A `dry_run_unavailable` item needs a persisted Action row and has a reason instead of a policy prediction or diff. HTTP `200` alone does not mean every action was evaluated.
 
 The preview can read real account and provider state. It does not create a batch, action, decision receipt, or proposal audit event, queue execution, or write to Meta. It uses the current policy or unsaved defaults when no policy exists.
 
@@ -164,7 +168,7 @@ Repeating a preview evaluates current state again; the required idempotency key 
 
 ## Which action types are refused?
 
-New proposals and dry-run previews reject `set_status`, `adjust_budget`, `replace_creative`, `shift_spend`, and `rollback`. HTTP returns `422` with a field error for `actions.N.type`; MCP returns a tool validation error. The request creates no batch and performs no provider write. Historical stored actions of these types never execute.
+New proposals and dry-run previews reject `set_status`, `adjust_budget`, `replace_creative`, `shift_spend`, and `rollback`. HTTP returns `422` with a field error for `actions.N.type`; MCP returns a tool validation error. The request creates no batch and performs no provider write. Historical stored actions of these types never execute. Direct `rollback` proposals stay refused; when you undo a landed creation or duplication action through **Inbox**/**Audit** **Undo** or MCP `actions.undo`, Plainrouter uses `rollback` internally to archive the created Meta object.
 
 Use `pause` or `resume` for supported status changes, and `increase_budget` or `decrease_budget` for supported daily-budget changes. Review the [supported Actions](/actions/overview#supported-action-types) and current request schema before resubmitting. Older generated models can still expose refused names; changing the idempotency key or approving an old record cannot enable them.
 

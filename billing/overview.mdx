@@ -44,7 +44,7 @@ When the dashboard shows **Billing checkout required**, the workspace has a rese
     Select **Continue to checkout** and complete the hosted checkout. Plainrouter returns you to the dashboard afterward.
   </Step>
   <Step title="Check the billing state">
-    A workspace covered by an active subscription item no longer shows the checkout notice. If the team already has a subscription but this workspace is awaiting its next synchronization, the dashboard says that the workspace will join the team's plan at the next synchronization.
+    Once a team has an active Pro subscription, paid workspaces in that team are covered without waiting for a separate synchronization step, and the checkout notice clears.
   </Step>
 </Steps>
 
@@ -55,6 +55,6 @@ Renaming the team also updates its existing Stripe customer details after the na
 - If the dashboard asks a team owner to complete checkout, switch to the owner account.
 - A blank company or team name must be corrected before continuing.
 - A workspace with no reserved paid line does not receive this checkout action. Free, Contact, and manually handled billing lines are outside this self-serve paid-band flow.
-- If the team already has an active subscription, wait for the workspace synchronization shown in the dashboard instead of creating another subscription.
+- If the team already has an active Pro subscription, paid workspaces in that team are covered automatically without waiting for a separate synchronization step—you do not need to create another subscription.
 
 To measure purchases paid by your own customers, configure [Stripe verified revenue](/signals/track-events#verify-stripe-checkout-settlement) separately.

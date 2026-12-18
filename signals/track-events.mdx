@@ -33,6 +33,22 @@ If the workspace owner selects **Off, I handle consent myself**, manual opening 
 
 For verification, use a fresh browser context: test full acceptance, rejection, a partial Customize choice, a returning saved choice and withdrawal. Check actual event requests and [destination delivery](/signals/connect-meta), not just whether a card appeared. A blocked config request or detected CMP without a decision can leave advertising events silent. Do not turn that unknown state into a grant.
 
+### Headless initialization without rendering a banner
+
+Starting in `v4.1.44`, you can initialize Signals headlessly when you want to suppress rendering the Plainrouter consent banner while keeping consent, external CMP, GPC, and global-policy evaluation active:
+
+```js
+signalq("init", {
+  key: "YOUR_PUBLISHABLE_KEY",
+  consentSurface: false,
+  onSendAllowed: (consentBasis) => {
+    // Runs once sending is allowed: "consent" or "legitimate_interest"
+  }
+});
+```
+
+Setting `consentSurface: false` prevents the snippet from rendering the Plainrouter banner UI, while continuing to honor stored consent choices, detected external CMP decisions, browser GPC signals, and workspace global policy. When sending becomes permitted, `onSendAllowed` fires with the active `consentBasis` (`"consent"` or `"legitimate_interest"`).
+
 ## Set consent
 
 Connect `signalq` to your consent-management platform. Send the current advertising consent state after initialization and whenever the visitor changes it.
@@ -72,7 +88,7 @@ When you provide more than one adapter, their derived permission states must agr
   Do not infer consent. Leave each permission `unknown` until your consent-management platform has an explicit choice.
 </Warning>
 
-On the consent-based path, conversion events, visitor-cookie access, identity transmission and managed Meta delivery require all three permissions to be `granted`. Granting `ad_storage` alone is insufficient. The identity-free arrival sent once at document initialization is a separate request and does not wait for these permissions. See [What happens on initialization](/signals/install-pixel#what-happens-on-initialization).
+On the consent-based path, conversion events, visitor-cookie access, identity transmission and managed Meta delivery require all three permissions to be `granted`. Granting `ad_storage` alone is insufficient. The identity-free arrival sent once at document initialization is a separate request and does not wait for these permissions. Under the global policy (**Only where the law requires it**), visitors in known countries outside strict consent regions, the US, and US territories with no browser GPC or opt-out signal receive deduplicated Meta browser Pixel and server CAPI `PageView` events without a banner grant. See [What happens on initialization](/signals/install-pixel#what-happens-on-initialization).
 
 A complete grant creates or refreshes the first-party identifiers used for session joins and eligible destination delivery. Leaving full consent stops event transmission and clears the current page's consent-dependent identifiers. Explicit storage denial or withdrawal also discards the in-memory landing context. Send the latest structured state whenever the visitor's choice changes.
 
@@ -220,6 +236,8 @@ You can also provide a `value_data` object directly. Other custom fields remain 
 
 ## Identify a consenting visitor
 
+Browser `identify` requires your own collection subdomain (`collection: "own_subdomain"`). Plainrouter's shared collector (`cname.plainrouter.app`) is identity-free by design; if you need browser `identify`, upgrade under **Signals → Install → Better accuracy: use your own subdomain** first. See [Configure DNS and CNAME](/signals/configure-dns).
+
 Call `identify` only after your consent policy permits advertising identity use:
 
 ```js
@@ -359,7 +377,7 @@ Keep `metadata.order_id` for order reconciliation; `client_reference_id` does no
 
 ### How do I verify SaaS setup without creating a paid conversion?
 
-For a managed-hostname (Path A) workspace, call `get_install_instructions` with the authorized workspace. Same-origin forwarding workspaces use their separate [serving setup](/signals/configure-serving); this tool does not return Path B material. Follow `saas_steps` and read `saas_verification`; these are stored-evidence reads, not commands to create a customer, payment or advertising event.
+Call `get_install_instructions` with the authorized workspace. Same-origin forwarding workspaces use their separate [serving setup](/signals/configure-serving); this tool does not return Path B material. Follow `saas_steps` and read `saas_verification`; these are stored-evidence reads, not commands to create a customer, payment or advertising event.
 
 | State | What establishes it |
 | --- | --- |
@@ -368,9 +386,9 @@ For a managed-hostname (Path A) workspace, call `get_install_instructions` with 
 
 Inspect each fact's `status`, `value` and `reason`. `observed`, `not_observed`, `test_only` and `unavailable` are distinct. The recent webhook evidence uses the last 24 hours within retention; an ignored webhook, replay or metadata-only update may not leave a new receipt. Missing evidence can also mean erasure or expiry, not faulty setup. Consent receipts are reported separately; neither setup readiness nor missing receipts requires inventing a grant.
 
-Collection evidence can say `browser_snippet` or `server_only`. Keep that distinction: a server observation is not proof that the browser snippet loaded. The installation recipe can still report `pending_release` for its optional browser-identify step; that field does not prove which browser asset your site loaded. Current released v4 supports the [app-user identify call above](#how-do-i-identify-an-app-user-in-the-browser). The server-event path remains available independently; neither path makes a server observation proof of a browser load.
+Collection evidence can say `browser_snippet` or `server_only`. Keep that distinction: a server observation is not proof that the browser snippet loaded. Browser `identify` requires your own collection subdomain (`collection: "own_subdomain"`) because the shared collector (`cname.plainrouter.app`) is identity-free by design; workspaces still on the shared collector report `needs_own_subdomain` for the browser-identify step until they switch to their own subdomain. The server-event path remains available independently; neither path makes a server observation proof of a browser load.
 
-Ask your assistant to read the returned state and [signal quality](/signals/health-and-performance#how-do-i-read-signal-quality-through-mcp), then name the missing evidence and next owner. The workspace owner completes DNS, Stripe secret entry and Meta connection in the app. A setup time estimate is not a deadline for real traffic, billing or live provider acceptance.
+Ask your assistant to read the returned state and [signal quality](/signals/health-and-performance#how-do-i-read-signal-quality-through-mcp), then name the missing evidence and next owner. The workspace owner completes optional subdomain DNS, Stripe secret entry and Meta connection in the app. A setup time estimate is not a deadline for real traffic, billing or live provider acceptance.
 
 ### What do StartTrial and Subscribe delivery mean?
 

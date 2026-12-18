@@ -3,13 +3,13 @@ title: "Signals overview"
 description: "Understand how Plainrouter collects, delivers, and measures first-party conversion signals while enforcing consent and destination boundaries."
 ---
 
-Signals is Plainrouter's first-party conversion measurement layer. It receives website events through a managed collection subdomain or a same-origin forwarding route, records what happened, and can deliver consented events to a connected Meta dataset.
+Signals is Plainrouter's first-party conversion measurement layer. It receives website events right away through Plainrouter's shared collector (`cname.plainrouter.app`), an optional collection subdomain you control (`own_subdomain`), or optional same-origin server forwarding, records what happened, and can deliver eligible events to a connected Meta dataset.
 
 <Card title="The short version" icon="route">
-  The snippet records one identity-free arrival per page load. With full consent, your website can also send conversion events for eligible destination delivery.
+  The snippet records one identity-free arrival per page load with no DNS required. With eligible consent or global policy, your website can also send conversion events for connected Meta delivery.
 </Card>
 
-One workspace is one Signals tenant. The workspace owns the collection domain, publishable key, Signals API secret, identity retention, destination history, and event ledger.
+One workspace is one Signals tenant. The workspace owns its collection configuration (shared collector, optional own subdomain, or server forwarding), publishable key, Signals API secret, identity retention, destination history, and event ledger.
 
 ## How data moves
 
@@ -18,7 +18,7 @@ One workspace is one Signals tenant. The workspace owns the collection domain, p
     The Signals pixel sends an arrival once per document load before consent evaluation. Your server can use the Conversion API, and the pixel can send consented purchases, leads, checkouts, and custom events separately.
   </Step>
   <Step title="Your serving path receives it">
-    Requests use a managed hostname such as `collect.example.com` or a generated same-origin forwarding route. Plainrouter validates the authorized Signal and website origin before accepting the event.
+    New workspaces use Plainrouter's shared collector (`cname.plainrouter.app`) with no DNS setup required. You can optionally upgrade to your own collection subdomain (`own_subdomain`, such as `t.example.com`) for stronger browser resilience, returning-visitor recognition, and SaaS browser `identify`, or use **Advanced: forward through your own server** for same-origin forwarding. Plainrouter validates the authorized Signal and website origin before accepting the event.
   </Step>
   <Step title="Plainrouter stores the event">
     Arrival records retain UTC-hour time, workspace context and bounded page, source, campaign and device dimensions without visitor identity, IP addresses, raw user-agent strings or commerce data. [Review retained arrival fields](/signals/install-pixel#which-arrival-fields-are-retained). Conversion events use their own consent-aware event and delivery records.
@@ -42,7 +42,7 @@ For the banner, saved preferences, tag controls and decision records, start with
 | Event activity | How many events Plainrouter received and when the last event arrived. |
 | Delivery acceptance | Whether non-test events were accepted, failed, or remain pending for the connected destination. |
 | Match quality | The latest stored Meta Event Match Quality score and its recent trend. |
-| Reconciliation | The difference between gateway-verified accepted conversions and Meta-reported conversions in stored daily reports. |
+| Reconciliation | The difference between accepted Plainrouter server events and Meta server events in stored daily reports. |
 | Diagnostics | Which setup, activity, delivery, quality, or freshness condition needs attention. |
 
 <Warning>
@@ -70,7 +70,9 @@ Server-side `POST /events` requests must include a `consent_basis` of `consent` 
 
 ### How does the global policy differ?
 
-When the workspace is configured for the global market and the server resolves an eligible global policy, the current v4 snippet can use `legitimate_interest` without turning unknown permissions into granted permissions. It waits for configuration and preserves explicit denial, withdrawal and supported opt-out signals. GPC can suppress transmission. A detected external choice remains a separate input.
+When the workspace is configured for the global market (**Only where the law requires it**) and the server resolves an eligible global policy, the current v4 snippet can use `legitimate_interest` without turning unknown permissions into granted permissions. It waits for configuration and preserves explicit denial, withdrawal, and supported opt-out signals. GPC suppresses transmission, and a detected external choice remains a separate input.
+
+For global-policy visitors in known countries outside strict consent jurisdictions, the US, and US territories—and with no browser GPC or opt-out signal—Plainrouter sends deduplicated `PageView` events to Meta through both Conversions API (with URL query strings stripped) and the managed Meta browser Pixel. Google Ads is excluded from this no-banner path. Visitors in strict-EU regions, the US and US territories, unknown countries, or with GPC/opt-out remain held until eligible consent is granted.
 
 Global admission also requires the server-verified market activation and a valid edge policy. Selecting a global workspace alone is insufficient. If that context is missing or invalid, the server applies the stricter path. Disabling a banner or sending `source: "global_default"` does not manufacture a consent grant.
 
@@ -98,22 +100,22 @@ Compare metric definitions, report settings and collection behavior in [Why numb
 ## Setup path
 
 <CardGroup cols={2}>
-  <Card title="Configure DNS" icon="network" href="/signals/configure-dns">
-    Connect a first-party collection hostname.
-  </Card>
   <Card title="Install the pixel" icon="code" href="/signals/install-pixel">
-    Add consent-aware browser measurement and receive the first qualifying arrival.
+    Start counting visits immediately on the shared collector and receive your first arrival.
   </Card>
-  <Card title="Verify ingestion" icon="badge-check" href="/signals/verify-ingestion">
-    Run an identity-free API or MCP diagnostic without completing onboarding.
-  </Card>
-  <Card title="Configure serving" icon="route" href="/signals/configure-serving">
-    Install the generated block for your hosting stack.
+  <Card title="Configure DNS (optional)" icon="network" href="/signals/configure-dns">
+    Upgrade to your own collection subdomain for stronger browser resilience and browser identify.
   </Card>
   <Card title="Track events" icon="mouse-pointer-click" href="/signals/track-events">
     Add consent, identity, and conversion events.
   </Card>
   <Card title="Connect Meta" icon="plug" href="/signals/connect-meta">
     Select the destination ad account and dataset.
+  </Card>
+  <Card title="Verify ingestion" icon="badge-check" href="/signals/verify-ingestion">
+    Run an identity-free API or MCP diagnostic without completing onboarding.
+  </Card>
+  <Card title="Configure serving" icon="route" href="/signals/configure-serving">
+    Forward Signals through your own server on a same-origin path.
   </Card>
 </CardGroup>

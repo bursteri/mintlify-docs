@@ -1,10 +1,46 @@
 ---
 title: "December 2026"
-description: "Review email-change timing and sign-in updates, cleaner Meta and connection alert emails, and Audit log security tabs released in December."
+description: "Review DNS-free setup, Undo for landed ad changes, Automations track records, weekly Meta summaries, Inbox controls and security updates in December."
 rss: true
 ---
 
 Customer-facing changes available in December. Read linked guides for prerequisites and verification.
+
+<Update label="December 17, 2026">
+  ## Start tracking right away without DNS
+
+  **Added** · New workspaces can now paste one snippet and count their first visit immediately, with no DNS record required. Adding your own subdomain is now an optional accuracy upgrade in **Signals → Install** (and unlocks browser `identify` for SaaS). If you use the Plainrouter consent banner, you can drop the snippet directly above your Google and Microsoft Ads tags without wrapping them or adding a custom GTM trigger. [Get started](/quickstart) and [install tracking](/signals/install-pixel).
+
+  ## Weekly Meta events summary on Mondays
+
+  **Changed** · The Meta events summary email now arrives once a week on Mondays as a plain, easy-to-read note covering the prior Monday–Sunday week instead of daily. Quiet weeks with no Meta events are skipped, while daily reconciliation webhooks continue as before. [Review Signals health](/signals/health-and-performance).
+</Update>
+
+<Update label="December 15, 2026">
+  ## Undo landed ad changes from Inbox, Audit log or MCP
+
+  **Added** · Authorized reviewers can now undo landed pauses, resumes, budget edits and newly created campaigns, ad sets or ads directly from **Inbox** or **Audit log**. Status and budget undos restore the saved prior value, creation undos archive the created item in Meta, and every undo gets its own checks and receipt. Agents can also request undos through `actions.undo` under a dedicated **Undo changes** switch in **Agent rules**, while Plainrouter refuses agent undos on items already changed outside Plainrouter. [Review and undo changes](/actions/review-proposals).
+
+  ## Dismiss settled Inbox items and see when results are due
+
+  **Added** · Clear settled items out of **Stopped or failed** in **Inbox** individually (**Dismiss**) or in bulk (**Dismiss all**). Dismissed items move to **Done** without touching Meta or deleting Audit history, and resurface automatically if new drift or failures happen later. Landed changes in **Done** now also show a countdown to their post-change outcome check, and new decision receipts record exact before-and-after values. [Manage Inbox](/actions/review-proposals#read-the-inbox-groups).
+
+  ## No-banner Meta page views outside the US
+
+  **Added** · In regions where a consent banner is not required (outside strict privacy regions, the US and US territories, and browsers sending a GPC opt-out signal), Plainrouter now sends `PageView` events to Meta via both the managed browser Pixel and Conversions API. [Understand consent behavior](/signals/overview#how-does-the-global-policy-differ).
+</Update>
+
+<Update label="December 14, 2026">
+  ## Automations track record, outcome judging and smarter retries
+
+  **Added** · Automations now display a lifetime track record—including changes undone in Plainrouter or edited outside Plainrouter—and judge whether each change (including pauses) helped without creating automatic reversals. When recent visits, conversions or Meta data are still catching up, checks wait and retry automatically instead of failing early, and alerts fire faster when daily or scheduled checks fail. [Use Automations](/actions/automations).
+</Update>
+
+<Update label="December 12, 2026">
+  ## Compare Meta server events directly in reconciliation
+
+  **Changed** · Meta reconciliation now compares what Plainrouter sent directly against the server events Meta counted, keeping events from a site's own browser Meta Pixel separate so they no longer skew server-event numbers. [Interpret verified gaps](/signals/health-and-performance#verified-gap).
+</Update>
 
 <Update label="December 6, 2026">
   ## Clearer email-change timing and sign-in checks

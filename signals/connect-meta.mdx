@@ -75,7 +75,9 @@ Reconnecting requests missing delivery permissions again. If delivery reports `m
 
 <Steps>
   <Step title="Open Meta setup">
-    Open [Connections](https://plainrouter.com/connections) for the selected workspace and open **Meta Ads** to find **Meta delivery** (or follow **Connect a Meta dataset** from the **Delivery** status cell on **Signals** to `/connections/meta#meta-delivery`). Read-only members see **No dataset connected.** when no Meta dataset is bound. Website setup opens Install first; connecting Meta remains optional for arrival collection.
+    Open [Connections](https://plainrouter.com/connections) for the selected workspace and open **Meta Ads** to find **Meta delivery** (or follow **Connect a Meta dataset** from the **Delivery** status cell on **Signals** to `/connections/meta#meta-delivery`). Read-only members see **No dataset connected.** when no Meta dataset is bound. Website setup opens **Install tracking** first; connecting Meta remains optional for arrival collection.
+
+    If you want Plainrouter to count visits and conversions in parallel alongside an existing pixel before sending events to Meta, choose **Count only for now** on **Connections → Meta Ads** and connect a dataset when you are ready to switch on delivery.
   </Step>
   <Step title="Authorize Meta">
     If Meta is not connected, complete the [shared authorization and asset selection](#connect-meta-for-reporting) first. Then grant access to the intended dataset when requested.
