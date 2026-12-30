@@ -36,6 +36,10 @@ For an unlinked Google sign-in, Google must report the email address as confirme
 
 Plainrouter no longer asks for an account password. For a sensitive action, **Confirm it's you** uses a fresh emailed code or, when two-factor sign-in is enabled, an authenticator code or recovery code. Follow the displayed method; the email sign-in code and authenticator code are different credentials.
 
+### Browser session expiry
+
+Browser sessions and remember-me sign-ins expire **90 days** after your last emailed sign-in code or Google sign-in. Daily activity, completing a two-factor challenge, or signing out other browser sessions does not extend the 90-day clock—after 90 days, Plainrouter asks you to sign in again with an email code or Google.
+
 ## How do I enable two-factor sign-in?
 
 Before starting, use an authenticator app and a private place to save recovery codes. Never send a setup key, QR code, authentication code or recovery code to an AI assistant, support conversation or public repository.
@@ -64,6 +68,10 @@ Use web sign-in for the setup steps above. Confirming two-factor setup also revo
 Return to **Settings → Profile → Two-factor sign-in** and complete **Confirm it's you** when asked. Choose **Cancel setup** for unfinished setup or **Disable two-factor sign-in** for an enabled setup. If confirmation has expired, unlock management again before retrying. Keep recovery codes private when reviewing or regenerating them.
 
 A browser sign-in and an [MCP Workspace key or OAuth connection](/mcp/setup) are different credentials. Do not put an authenticator code into an API bearer header. Workspace permissions, required Actions approvals and provider verification still apply after sign-in.
+
+## Team invitations
+
+Pending team invitations expire after **7 days** and appear as **Expired** in Team settings. Resending an invitation starts a new 7-day window. Pending invitations are also automatically cancelled if the person who sent the invitation leaves the team or deletes their account.
 
 ## Where can I read the security policy or report a concern?
 

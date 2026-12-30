@@ -4,7 +4,7 @@ sidebarTitle: "MCP tool reference"
 description: "Use Plainrouter MCP tools for Signals reads, governed proposals, account rules, Actions receipts, workspace grants and authenticated diagnostics."
 ---
 
-Plainrouter MCP server version `0.4.3` publishes 53 tools for Signals reads and governed Actions. Legacy `launcher.*` tools and Actions Tests are retired. Use MCP discovery to check the tools available on your connection. Account-scoped tools use an eligible account in the workspace key's scope. Older account-bound keys retain their binding.
+Plainrouter MCP server version `0.4.3` publishes 53 tools for Signals reads and governed Actions. Legacy `launcher.*` tools and Actions Tests are retired. Use MCP discovery to check the tools available on your connection. MCP tools operate on **Meta ad accounts** only—Google Ads is not accessible through MCP or API keys. Account-scoped tools use an eligible Meta account in the workspace key's scope; older account-bound keys retain their binding.
 
 For credentials covering several workspaces, call `list_workspaces` and pass the selected `workspace_id` on each workspace-scoped tool call. The examples below can omit it only for a single-workspace credential. [Workspace selection](/mcp/workspace-tokens#how-does-workspace-selection-work) and account selection are separate checks.
 
@@ -32,7 +32,7 @@ For live creative assets, associated ads and performance scans, use the [separat
 
 ## What do tool annotations mean?
 
-The [published server card](https://plainrouter.com/.well-known/mcp/server-card.json) and MCP discovery expose `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`. These describe effects for the client; they do not grant authority or replace Plainrouter policy. A tool that saves feedback, a rule, a diagnostic or a proposal writes Plainrouter state even when it makes no Meta change. An idempotent tool can still write, and a read-only tool can contact Meta, as `get-creative-library` does. Check the specific tool, grant and approval requirements before calling it.
+All published MCP tools in the [server card](https://plainrouter.com/.well-known/mcp/server-card.json) and MCP discovery carry explicit boolean `readOnlyHint`, `destructiveHint`, and `openWorldHint` annotations (alongside `idempotentHint` where applicable) so MCP hosts can distinguish read-only inspections, non-destructive creations or validations, and state-changing or external-network actions. These describe effects for the client; they do not grant authority or replace Plainrouter policy. A tool that saves feedback, a rule, a diagnostic or a proposal writes Plainrouter state even when it makes no Meta change. An idempotent tool can still write, and a read-only tool can contact Meta, as `get-creative-library` does. Check the specific tool, grant and approval requirements before calling it.
 
 The server version is separate from the MCP protocol revision. For custom clients, see the [stateless discovery and request-header requirements](/mcp/setup#which-mcp-protocol-should-my-client-use). In the [server card](https://plainrouter.com/.well-known/mcp/server-card.json), the server advertises MCP App support under `capabilities.extensions["io.modelcontextprotocol/ui"]` and three built-in agent skills under `capabilities.extensions["io.modelcontextprotocol/skills"]`: `get-ad-account-context`, `verify-signal-ingestion`, and `propose-governed-ad-actions` (at `skill://<name>/SKILL.md`), accessible through `skills/list`, `skills/get`, `resources/list`, and `resources/read`.
 
@@ -112,7 +112,7 @@ Rules use `platform_ad_account_id` on creation and the returned `rule_id` for sh
 
 ## `get_account_inventory` and `get_inventory_metrics`
 
-Read retained Meta campaign, ad-set and ad data without a live Meta request or refresh. Both tools require an active workspace grant, current issuer authority and an explicit internal Plainrouter `account_id`. Read and Write tiers include these tools when their grant covers the operation. Existing account bindings still apply.
+Read retained Meta campaign, ad-set and ad data without a live Meta request or refresh. Both tools require an active workspace grant, current issuer authority and an explicit internal Plainrouter `account_id`. Read and Write tiers include these tools when their grant covers the operation. Existing account bindings still apply. In `get_account_inventory`, ad rows include a compact `review_feedback` field (`{ placement, text, read_at } | null`) for disapproved ads or ads with Meta delivery issues.
 
 `get_inventory_metrics` includes daily `object_metrics` for retained campaigns, ad sets and ads, plus a workspace/window `unmatched_arrivals` count. Arrival counts are null when unavailable. Ad-level rows can carry receipt-backed creative provenance; missing fields remain unknown. Follow [Read Meta account inventory](/actions/account-inventory) for filters, cursor pagination, date windows, counting limits, freshness and recovery flags. This retained inventory is separate from `get-creative-library`, which reads live creative assets from Meta. Inventory history is not a new proposal-evidence source.
 

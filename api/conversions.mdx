@@ -108,9 +108,18 @@ For Stripe, set `metadata.order_id` on the Checkout Session. Without that metada
 
 Use a recognized ISO 3166-1 alpha-2 country code in `user_data.country` and a valid phone number with the required country context. An unusable optional country or phone can be omitted from identity matching while an otherwise eligible event is retained. This does not turn missing geography into a consent grant or relax the workspace's policy. Check the event and delivery trace instead of assuming every supplied identifier was accepted.
 
+`user_data` accepts up to 11 fields (`max_items: 11`), including `state` (mapped to Meta's `st` parameter). `click_ids` accepts up to 9 entries (`max_items: 9`), including `oppref` for ChatGPT Ads with a 30-day attribution window.
+
 ## Why is the consent capture time invalid?
 
-A new server event authenticated with a Signals workspace secret returns HTTP `202` with a `warnings` array. The array is empty when no warning applies. If you supply `visitor_id` or `user_data` without a parseable consent capture time, the acknowledgement includes `consent_captured_at_invalid`:
+A new server event authenticated with a Signals workspace secret returns HTTP `202` with a `warnings` array. The array is empty when no warning applies. Plainrouter can return these warning codes on accepted events:
+
+| Code | Meaning |
+| --- | --- |
+| `consent_captured_at_invalid` | `visitor_id` or `user_data` was supplied without a parseable `consent.captured_at` timestamp; the event is accepted without joining identity data. |
+| `null_character_removed` | Plainrouter stripped `U+0000` null characters from `value_data.contents`, `consent.source`, or `consent_mode.source`, and dropped any affected `click_ids` entry rather than rejecting the request with a `500` error. |
+
+For example, if you supply `visitor_id` or `user_data` without a parseable consent capture time, the acknowledgement includes `consent_captured_at_invalid`:
 
 ```json
 {
@@ -126,7 +135,7 @@ A new server event authenticated with a Signals workspace secret returns HTTP `2
 }
 ```
 
-The event was accepted; the warning does not mean the request failed. A `202` alone does not prove an identity join or Meta delivery. Inspect the acknowledgement before treating the event as fully linked.
+The event was accepted; a warning does not mean the request failed. A `202` alone does not prove an identity join or Meta delivery. Inspect the acknowledgement before treating the event as fully linked. If you see `null_character_removed`, sanitize `U+0000` bytes upstream—especially in `click_ids`, where any affected entry is dropped rather than stripped.
 
 1. Read the consent snapshot captured by your application or CMP. Supply its actual decision time in `consent.captured_at`; do not invent consent or replace a missing historical decision with the current time.
 2. Use a timestamp with seconds and a timezone, such as `2026-09-14T10:30:00Z` or `2026-09-14T13:30:00+03:00`. An optional fractional second may contain one to six digits. Date-only values, timestamps without a timezone, and impossible calendar dates are invalid.

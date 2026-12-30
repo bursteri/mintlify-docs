@@ -169,7 +169,7 @@ If the result differs, confirm `init` ran first, inspect the actual three permis
 
 ## How landing click IDs are handled
 
-The snippet captures supported landing query parameters in the current document's memory: `fbclid`, `gclid`, `gbraid`, `wbraid`, `ttclid`, and `msclkid`. Unknown or partial consent keeps this temporary buffer available for a later complete grant. Explicit storage denial or withdrawal discards it.
+The snippet captures supported landing query parameters in the current document's memory: `fbclid` (Meta), `gclid`, `gbraid`, and `wbraid` (Google Ads), `ttclid` (TikTok), `msclkid` (Microsoft Ads), `oppref` (ChatGPT Ads, 30-day attribution window), `rdt_cid` (Reddit), and `li_fat_id` (LinkedIn). Unknown or partial consent keeps this temporary buffer available for a later complete grant. Explicit storage denial or withdrawal discards it.
 
 Click IDs are sent with eligible events only after full consent. They never enter the identity-free arrival payload. The browser no longer reads or writes the legacy `pr_click_ids` value; it expires that cookie when full consent opens and when an active grant is withdrawn. A new document starts with its own landing context.
 
@@ -238,23 +238,35 @@ You can also provide a `value_data` object directly. Other custom fields remain 
 
 Browser `identify` requires your own collection subdomain (`collection: "own_subdomain"`). Plainrouter's shared collector (`cname.plainrouter.app`) is identity-free by design; if you need browser `identify`, upgrade under **Signals → Install → Better accuracy: use your own subdomain** first. See [Configure DNS and CNAME](/signals/configure-dns).
 
-Call `identify` only after your consent policy permits advertising identity use:
+Call `identify` only after your consent policy permits advertising identity use. Supply at least one primary key (`email`, `phone`, or `external_id`) along with any optional demographic fields (`first_name`, `last_name`, `country`, `city`, `state`, and `zip`):
 
 ```js
 const identified = await signalq("identify", {
   email: " Buyer@Example.com ",
-  phone: "+358 (40) 123-4567"
+  phone: "+358 (40) 123-4567",
+  first_name: "Alex",
+  last_name: "Rivera",
+  country: "FI",
+  city: "Helsinki",
+  state: "Uusimaa",
+  zip: "00100"
 });
 ```
 
-The browser normalizes and SHA-256 hashes email and phone before sending them. Plainrouter never sends the raw email or phone in the identity request. Current v4 also accepts an opaque `external_id` for an app user; it is not an email/phone field and is sent as supplied over the collection transport.
+| Field | Requirement | Handling |
+| --- | --- | --- |
+| `email` | Primary key (at least one primary key required) | Trimmed, lowercased, and SHA-256 hashed in the browser. |
+| `phone` | Primary key (at least one primary key required) | Normalized (`+` plus 8–15 digits; Finnish local numbers require `defaultPhoneRegion: "FI"`) and SHA-256 hashed in the browser. |
+| `external_id` | Primary key (at least one primary key required) | Opaque string (`1–255` characters) or safe integer, sent as supplied over the collection transport. |
+| `first_name`, `last_name` | Optional | Normalized and SHA-256 hashed in the browser before leaving the page. |
+| `country` | Optional | 2-letter ISO country code; normalized and SHA-256 hashed in the browser. |
+| `city`, `state`, `zip` | Optional | Normalized and SHA-256 hashed in the browser before leaving the page. |
+
+All PII fields (`email`, `phone`, `first_name`, `last_name`, `country`, `city`, `state`, and `zip`) are normalized and SHA-256 hashed in the browser before leaving the page, so browser `identify` requires HTTPS (returning `false` where Web Crypto is unavailable). Plainrouter never sends raw PII in the identity request. For server-side ingestion, `POST /api/v1/events` `user_data` also accepts `state` (mapped to Meta `st`).
+
+For eligible Meta CAPI events, Plainrouter also automatically derives and sends a per-workspace hashed visitor `external_id` alongside any declared `external_id`. The values are deduplicated, unlinkable across workspaces, and omitted whenever a visitor opts out, denies consent, or is suppressed by a privacy tombstone.
 
 If consent is withdrawn while `identify` waits for browser configuration, the call resolves to `false` and does not resume after a later grant. Obtain current consent and make a new call only when that new identity use is permitted. The same superseding denial cancels a held `track` call with `null`.
-
-- Email is trimmed and lowercased.
-- International phone numbers must start with `+` and include 8–15 digits after normalization.
-- Finnish local numbers require `defaultPhoneRegion: "FI"` in the initialization configuration.
-- Identification returns `false` on an insecure page where browser cryptography is unavailable.
 
 ```html
 <script>
@@ -282,7 +294,7 @@ Use an opaque non-empty string of at most 255 characters, or a safe integer. Avo
 
 ### How do I subscribe to the canonical visitor join key?
 
-**Visitor join key** (order linking) on **Connections → Shopify** is not open for new enablement; only workspaces that previously enabled it still see the control so they can switch it off. In workspaces where the setting remains enabled, register a callback before the existing event that will carry the grant:
+**Visitor join key** (order linking) on **Connections → Shopify** is not open for new enablement; only workspaces that previously enabled it still see the control so they can switch it off. To connect Shopify order and refund webhooks directly, see [Connect Shopify](/signals/connect-meta#connect-shopify). In workspaces where the setting remains enabled, register a callback before the existing event that will carry the grant:
 
 ```js
 let currentJoinKey = null;

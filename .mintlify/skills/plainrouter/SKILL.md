@@ -5,7 +5,7 @@ license: Proprietary
 compatibility: Requires a Plainrouter workspace and the credential or workspace-key tier required by the selected workflow. Public discovery does not authorize tool calls.
 metadata:
   product: Plainrouter
-  documentation_revision: "2026-12-18"
+  documentation_revision: "2026-12-31"
 ---
 
 # Use Plainrouter safely
@@ -23,7 +23,7 @@ eligible active accounts exist; use the internal Plainrouter ID, not Meta's exte
 
 The unauthenticated MCP and API sandbox is retired. API and MCP protocol requests return HTTP `410` with `sandbox_retired`; do not call `validate_sandbox_event` or generate sandbox keys. An HTML browser redirect from `/mcp/sandbox` to the product overview is not a tool connection. Public protocol discovery and catalog listing do not prove workspace access.
 
-Create a Plainrouter account and a Read Workspace key, or use supported OAuth sign-in. Store credentials through protected client configuration, never prompts. The issuing person must have a verified email; a pending email change keeps the current verified address and access until confirmation completes within 24 hours of approval from the current mailbox. Start with `list_workspaces` and a workspace installation read; confirm the returned workspace before account-specific work. A Write-authorized `dry_run_actions` call can preview supported changes against real state without creating a proposal or writing to Meta; it is not an anonymous simulation.
+Create a Plainrouter account and a Read Workspace key, or use supported OAuth sign-in. Browser OAuth approval lets the user pick **None**, **Read**, or **Write** per workspace alongside each workspace's current Agent mode (**Ask**, **Custom**, or **Full**). Store credentials through protected client configuration, never prompts. The issuing person must have a verified email; a pending email change keeps the current verified address and access until confirmation completes within 24 hours of approval from the current mailbox. Browser sessions require re-authentication with an email code or Google every 90 days, and pending team invitations expire after 7 days (or sooner if the sender leaves the team). Start with `list_workspaces` and a workspace installation read; confirm the returned workspace before account-specific work. A Write-authorized `dry_run_actions` call can preview supported changes against real state without creating a proposal or writing to Meta; it is not an anonymous simulation.
 
 Read [Connect an AI agent](https://plainrouter.com/docs/mcp/setup), [sandbox migration](https://plainrouter.com/docs/api/sandbox), and the [tool reference](https://plainrouter.com/docs/mcp/tools).
 
@@ -67,10 +67,11 @@ Revoking a Management key does not revoke workspace keys it issued.
 
 ## Preserve these invariants
 
-- The key fixes the workspace. For tools exposing `account_id`, select only an
-  active account owned by that workspace with an active connection. Omission
+- The key fixes the workspace. Connected AI assistants, MCP tools, and API keys work with **Meta ad accounts** only; Google Ads data and actions are not available to agents or API keys. For tools exposing `account_id`, select only an
+  active Meta account owned by that workspace with an active connection. Omission
   selects the sole eligible account; multiple accounts require an explicit ID.
   An older account-bound key cannot override its binding.
+- Published MCP tools declare explicit boolean `readOnlyHint`, `destructiveHint`, and `openWorldHint` annotations. Ad rows from `get_account_inventory` include compact `review_feedback` when Meta has flagged an ad with delivery issues or disapproval.
 - A proposal-producing tool writes a governed Plainrouter proposal, not a
   direct Meta change.
 - Write or Admin access does not bypass admission checks, human approval in Ask, provider
@@ -98,14 +99,15 @@ Revoking a Management key does not revoke workspace keys it issued.
 
 1. With a production Read workspace key and an active operation grant, call
    `get_install_instructions` with no arguments and confirm the workspace.
-2. Return its `collection` mode (`shared` on `cname.plainrouter.app` without DNS, or `own_subdomain`), snippet, optional CNAME upgrade details, and `first_arrival` state as supplied.
-   Do not invent missing material or mutate DNS. Browser `identify` requires `own_subdomain` (`needs_own_subdomain` on shared); same-origin forwarding is unsupported by this tool.
+2. Return its `collection` mode (`shared` on `cname.plainrouter.app` without DNS, or `own_subdomain`), snippet (including the 2-line banner snippet when Plainrouter's cookie banner is enabled), optional CNAME upgrade details (with automatic DNS provider detection in the dashboard and a private read-only **Send to your web person** share link for owners/admins), and `first_arrival` state as supplied.
+   Do not invent missing material or mutate DNS. Browser `identify` requires `own_subdomain` (`needs_own_subdomain` on shared) and accepts `email`, `phone`, `external_id`, and optional client-hashed name/address fields (`first_name`, `last_name`, `country`, `city`, `state`, `zip`); same-origin forwarding is unsupported by this tool. `POST /api/v1/events` accepts `user_data.state` (`st`) and `click_ids.oppref` (ChatGPT Ads), and strips null characters with the `null_character_removed` warning instead of returning 500.
 3. Call `get_arrivals_comparison` with `days` of 7, 30, or 90 (default 7), or
    `months: 12` instead of days for a 12-calendar-month window. Use only a window
    allowed by the plan and explicit shorter workspace setting; an oversized
-   request is refused rather than clipped.
+   request is refused rather than clipped. Arrivals recognize `ChatGPT Ads` (`oppref` / `chatgpt`) separately, and Conversion Journeys / CAC / open monthly statements count each `order_id` once per workspace.
 4. Preserve unavailable values and completed-day versus today boundaries.
    Neither tool accepts `account_id` or supplies Actions proposal evidence.
+   For store/booking sources: **Connections → Shopify** uses a four-step manual webhook flow with **Send Shopify purchases to Meta** off by default (**Visitor join key** remains closed to new enablement); **Connections → Cal.com** sends `Schedule` conversions via signed webhooks on eligible global-market workspaces; `pr_vid` is declared as a 90-day **Marketing** cookie.
 
 Read the [tool contracts](https://plainrouter.com/docs/mcp/tools#get_install_instructions).
 The production prompts `install_the_count`, `claimed_vs_counted`,
@@ -166,6 +168,7 @@ before representing execution consequences.
 
 Use `list_actions`, `get_action_batch`, `get_action`,
 `get_action_decision_receipt`, and `get_action_policy` to inspect stored records.
+Human reviewers inspect and approve proposals in **Inbox** across three tabs (**Waiting**, **Failed**, and **Done**); JSON audit exports (`GET /api/v1/workspaces/{workspace}/admin/audit-events` and web export) support optional `ad_account` and `platform` filters and withhold Google Ads rows from API keys.
 These reads accept Read Workspace keys with `read-actions` or compatible
 `propose-actions` access; action-rule list and show declare `ruleReader`, and
 create and update declare `ruleWriter`. Confirm account selection first. They make no
@@ -208,4 +211,4 @@ and [current tools](https://plainrouter.com/docs/mcp/tools#which-test-and-legacy
 
 Use a [Reporting key](https://plainrouter.com/docs/api/reporting) for its narrow report/inventory subset, not feedback or diagnostic writes. General Read keys are not exclusively read-only. Reporting keys can call permitted MCP report tools, including `get_monthly_statements`; they cannot download the whole attribution record. Preserve coverage, currencies, missing values, statement versions and each section's actual date window. [Record limits](https://plainrouter.com/docs/signals/records-and-statements).
 
-[Automations](https://plainrouter.com/docs/actions/automations) require separate authorization. Ask refuses agent create/update/turn-on instead of queuing approval. Full permits admitted authoring; Custom (dashboard Auto, API `auto`) checks automation and underlying-action permissions. Creation saves off; update and turn-on need the current revision ID. Enabled automations continue across mode changes while their authorizing access remains valid. Turn off explicitly to stop future checks; inspect `track_record` on `actions.automations.show`, follow resulting actions through exact provider verification, and note that automation outcomes are judged without automatic reversals.
+[Automations](https://plainrouter.com/docs/actions/automations) require separate authorization. Ask refuses agent create/update/turn-on instead of queuing approval. Full permits admitted authoring; Custom (API `auto`) checks automation and underlying-action permissions. Creation saves off; update and turn-on need the current revision ID. Enabled automations continue across mode changes while their authorizing access remains valid. Turn off explicitly to stop future checks; inspect `track_record` on `actions.automations.show`, follow resulting actions through exact provider verification, and note that automation outcomes are judged without automatic reversals.

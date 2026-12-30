@@ -30,12 +30,20 @@ Plainrouter also checks synced Meta inventory nightly (`03:10 UTC`) for landed s
 
 ## Download workspace audit events
 
-On **Plainrouter actions**, choose **Export**. The response contains a `data` array of workspace audit events ordered by `sequence`. This export includes the workspace's event history; the on-screen action filters do **not** restrict this workspace event export.
+On **Plainrouter actions**, choose **Export** (`GET /audit/export`) to download a JSON file containing a `data` array of workspace audit events ordered by `sequence`.
+
+You can scope the export to one ad account, platform, or time range with optional query parameters:
+
+- `ad_account`: ad account external ID.
+- `platform`: `meta` or `google_ads`.
+- `from` and `to`: UTC timestamps (supported on the web export `GET /audit/export`).
+
+On-screen **Proposed by** and **Status** filters remain table display filters; use `ad_account`, `platform`, `from`, and `to` to narrow the export. Filtered exports naturally have `sequence` gaps between matching events, so use the verify endpoint for workspace hash-chain checks.
 
 Each exported event includes:
 
 - `event_type`, `summary`, actor type, ID, and name.
-- `workspace_id`, and related `action_batch_id` and `proposed_action_id` when applicable.
+- `workspace_id`, related `action_batch_id` and `proposed_action_id` when applicable, and `ad_account` (`{ platform, id }` or `null`, outside the hashed fields).
 - Structured `payload` and `created_at`.
 - `sequence`, `event_hash`, `previous_hash`, and `hash_version`.
 
@@ -43,7 +51,9 @@ Search the export by batch or action ID to follow a proposal across multiple eve
 
 ## Can I export and verify audit history through the API?
 
-Yes. The [reporting export API](/api/report-exports) provides paged audit events and a separate verify read with a Read or Write Workspace key and the corresponding grants. Audit pages return an opaque continuation cursor; keep the same workspace and date bounds. Save the returned verification head and sequence separately when comparing snapshots. A valid current chain does not independently establish that no tail events were deleted.
+Yes. The [reporting export API](/api/report-exports) provides paged audit events (`GET /api/v1/workspaces/{workspace}/admin/audit-events`) and a separate verify read with a Read or Write Workspace key and the corresponding grants. Both the web export and the REST endpoint support optional `ad_account` (ad account external ID) and `platform` (`meta` or `google_ads`) filters, and each returned event includes the `ad_account` object (`{ platform, id }` or `null`, outside the hashed fields).
+
+API keys do not receive Google Ads audit rows; those rows are returned with `withheld: "google_ads"` and `redacted: true`. Audit pages return an opaque continuation cursor; keep the same workspace, filters, and date bounds across pages. Because filtered exports naturally have sequence gaps between matching events, use the verify endpoint for workspace hash-chain checks. Save the returned verification head and sequence separately when comparing snapshots. A valid current chain does not independently establish that no tail events were deleted.
 
 ## Download an action decision receipt
 

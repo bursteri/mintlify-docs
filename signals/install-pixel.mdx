@@ -30,9 +30,9 @@ You do not need DNS changes to start counting visits. If you want to upgrade to 
     Before the first arrival, **Dashboard** also displays the ready snippet. If you later expand **Better accuracy: use your own subdomain** (`collection: "own_subdomain"`) and activate your CNAME, Plainrouter updates the snippet URL to `https://<your-subdomain>/s/v4.js`. Replace the older snippet on your site when switching to your own subdomain.
   </Step>
   <Step title="Add it to every page">
-    Paste the snippet directly before the closing `</head>` tag in your site-wide layout. When Plainrouter's consent banner is enabled, paste the snippet directly in `<head>` **above** any Google or Microsoft Ads (UET) tags, and do not load it through Google Tag Manager.
+    Paste the snippet directly before the closing `</head>` tag in your site-wide layout. When Plainrouter's consent banner is enabled, paste the **2-line snippet** directly in `<head>` **above** any Google or Microsoft Ads (UET) tags, and do not load it through Google Tag Manager.
 
-    On the shared collector, your snippet follows this structure:
+    On the shared collector (without the included banner), your snippet follows this structure:
 
     ```html
     <script>
@@ -43,6 +43,8 @@ You do not need DNS changes to start counting visits. If you want to upgrade to 
     </script>
     <script async src="https://cname.plainrouter.app/s/v4.js"></script>
     ```
+
+    When Plainrouter's cookie banner is turned on, **Install** provides a compact **2-line snippet**: one inline `<script>` line that sets denied defaults for Google Consent Mode v2 and Microsoft UET (unless another CMP already wrote consent entries), exposes `window.plainrouterWhenPolicyReady`, `window.plainrouterPolicyResult`, and `window.plainrouterConsent`, and initializes `signalq("init", { key: "YOUR_PUBLISHABLE_KEY", vendorConsent: true })`, followed by `<script async src="https://cname.plainrouter.app/s/v4.js"></script>` (or your own collection subdomain). Pasting that inline line twice is safely ignored, and sites running the older, longer banner snippet continue working without changes.
 
     Once you switch to your own collection subdomain, the script URL changes to `https://YOUR_COLLECTION_DOMAIN/s/v4.js`. Keep the initialization block before the asynchronous script so commands queued while the pixel loads are preserved.
   </Step>
@@ -56,6 +58,12 @@ You do not need DNS changes to start counting visits. If you want to upgrade to 
 <Note>
   You can close the setup screen after deployment. Reopen **Signals** later to check the workspace's Signals status.
 </Note>
+
+## Share install steps with your web person
+
+Workspace owners and admins can click **Send to your web person** on **Install tracking** to create a private, read-only install link (`/install/{token}`). The page shares only the site domain, the current snippet, placement instructions, platform `<head>` guides (**WordPress via WPCode**, **Shopify**, **Wix**, **Squarespace**, **Webflow**, and **Other site**), and a **Check it's working** verification button—without sharing Plainrouter account access, workspace settings, or keys.
+
+The link stays active until an owner or admin clicks **Turn off link** or Signals is reset.
 
 ## Can I enable the included consent banner?
 
@@ -91,11 +99,11 @@ The current v4 asset respects Off for automatic display, the floating reopen but
 
 ### What changes for Google and Microsoft UET tags?
 
-When Plainrouter's consent banner is enabled, paste the current **Install tracking** snippet directly in `<head>` **above** your Google (`gtag.js` / Google Tag Manager) and Microsoft Ads (UET) tags. Do not add the Plainrouter snippet through Google Tag Manager.
+When Plainrouter's consent banner is enabled, **Install tracking** provides a **2-line snippet**: one compact inline line that sets denied defaults for Google Consent Mode v2 and Microsoft UET (unless another CMP already wrote consent entries), exposes `window.plainrouterWhenPolicyReady`, `window.plainrouterPolicyResult`, and `window.plainrouterConsent`, and initializes `signalq("init", { key: "...", vendorConsent: true })`, followed by `<script async src=".../s/v4.js"></script>`. Paste both lines directly in `<head>` **above** your Google (`gtag.js` / Google Tag Manager) and Microsoft Ads (UET) tags, and do not load Plainrouter through Google Tag Manager. Pasting the inline line twice is safely ignored.
 
-You no longer need to wrap Google or UET tags in `window.plainrouterWhenPolicyReady(...)` or configure a GTM `plainrouter_policy_ready` trigger. The snippet sets denied Google Consent Mode v2 and UET defaults immediately, then updates them automatically from the visitor's choice and saved preferences. Existing `window.plainrouterWhenPolicyReady(...)` wrappers remain supported for backward compatibility, and Plainrouter yields if an external CMP has already set consent on the page. Starting in `v4.1.45`, the snippet also preserves the outermost `window.dataLayer.push` wrapper when `gtag.js` or GTM loads after `v4.js`.
+You no longer need to wrap Google or UET tags in `window.plainrouterWhenPolicyReady(...)` or configure a GTM `plainrouter_policy_ready` trigger. The snippet sets denied Google Consent Mode v2 and UET defaults immediately, then updates them automatically from the visitor's choice and saved preferences. Sites using the older, longer banner snippet or existing `window.plainrouterWhenPolicyReady(...)` wrappers continue working without changes, and Plainrouter yields if an external CMP has already set consent on the page. Starting in `v4.1.45`, the snippet also preserves the outermost `window.dataLayer.push` wrapper when `gtag.js` or GTM loads after `v4.js`.
 
-If you are migrating from an older consent-hook block, reopen **Install** and replace the old block with the current snippet once, keeping one queued `init` above vendor measurement. Updating the hosted v4 asset alone does not rewrite an older pasted block. If the Plainrouter banner is disabled, your external CMP owns vendor defaults and updates.
+If you want to switch from an older consent-hook block to the shorter 2-line snippet, reopen **Install** and replace the old block with the current snippet once, keeping one queued `init` above vendor measurement. Updating the hosted v4 asset alone does not rewrite an older pasted block. If the Plainrouter banner is disabled, your external CMP owns vendor defaults and updates.
 
 Verify fresh, stored-denial and withdrawal cases using [Track events and consent](/signals/track-events#verify-grant-partial-consent-and-withdrawal). Google/UET browser-tag guidance does not establish support for a server-side advertising destination.
 
@@ -126,7 +134,9 @@ A detected consent source does not prove that a new purchase was delivered to Me
 
 ## What happens on initialization
 
-`signalq("init", ...)` sends one arrival per document and publishable key before checking consent. It does not create or read visitor cookies for that request. Repeating initialization with the same key, changing consent, navigating with the History API, or restoring the page from the back-forward cache does not send another arrival. A full page reload starts a new document and can send a new arrival.
+`signalq("init", ...)` sends one arrival per document and publishable key before checking consent. It does not create or read visitor cookies for that request. Repeating initialization with the same key, changing consent, navigating with the History API, or restoring the page from the back-forward cache does not send another arrival. Prerendered pages are counted only once the visitor actually opens them. A full page reload starts a new document and can send a new arrival.
+
+`identify()` and `track()` calls made while the page is still loading queue until browser configuration finishes instead of being dropped. Conversion event requests that hit a transient `502`, `503`, or `504` response retry once automatically with the same `event_id`.
 
 The current snippet sends the publishable key in a `text/plain` JSON body with `credentials: "omit"`. It does not put click IDs or customer data in the arrival body. The current v4 arrival also supplies bounded traffic context: the page path, referrer origin and an allowlisted campaign-query subset. Collector requests use `referrerPolicy: "no-referrer"`, so the browser does not attach the full page URL as an HTTP Referer. Arrivals do not trigger Meta delivery.
 
@@ -139,7 +149,7 @@ The collector retains the UTC-hour timestamp, workspace and policy context, and 
 | Page | Authorized website hostname and path without query or fragment. |
 | Source | External referrer hostname; same-site and authorized-domain referrers are omitted. |
 | Campaign | `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, and validated campaign, ad-set and ad IDs from `pr_c`, `pr_s`, `pr_a`; `utm_id` can supply a fallback campaign ID. |
-| Platform | `pr_p=meta` or `pr_p=google_ads`; unsupported values become `none`. This is traffic classification, not destination support. |
+| Platform | Detected ad platform from `pr_p` or supported click-ID / arrival signals: Meta (`fbclid`), Google Ads (`gclid`, `gbraid`, `wbraid`), TikTok (`ttclid`), Microsoft Ads (`msclkid`), **ChatGPT Ads (`oppref` / `chatgpt`)**, Reddit (`rdt_cid`), and LinkedIn (`li_fat_id`); unsupported values become `none`. This is traffic classification, not destination support. |
 | Environment | Country and coarse device, browser and operating-system categories, when derivable. |
 
 The arrival has no visitor identifier, IP address, raw user-agent string, full referrer URL, arbitrary query parameters, or commerce payload. The generated arrival ID identifies the arrival record, not a visitor or session. Keep personal data out of website paths and campaign labels; permitted strings are not automatically scrubbed of personal information.

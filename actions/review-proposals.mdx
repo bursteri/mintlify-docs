@@ -16,33 +16,38 @@ The Inbox header shows the workspace's **current** policy mode. Do not substitut
 
 ## Read the Inbox groups
 
-Counts represent actions, grouped into batches:
+Inbox organizes workspace items into three tabs. Inside each tab, items are listed flat newest-first with quiet status labels, and counts represent matching workspace actions:
 
-| Group | What appears here |
+| Tab | What appears here |
 | --- | --- |
-| **Needs your decision** | Pending actions awaiting a human decision, plus halted batches needing attention. A halted batch cannot be approved again. |
-| **In progress** | Executing, executed-pending-verification, compensating, or measuring actions. These states do not establish a verified production outcome. |
-| **Done** | Verified actions with a verified execution receipt, plus dismissed settled items (marked **Dismissed**). Landed changes awaiting their 3-day outcome check show a countdown: **Result in N days**, **Result in N h**, or **Checking result**. |
-| **Approved, not sent** | Historical suggest-only recommendations approved without a Meta write. |
-| **Stopped or failed** | Rejected, blocked, failed, uncertain, or rolled-back actions, plus actions without the required verified receipt. Read the exact status and reason. |
+| **Waiting** | Pending changes awaiting your approval, shown with a count badge on the tab. |
+| **Failed** | Failed, stopped, halted, uncertain, rolled-back, or drifted items, shown with a count badge on the tab. A halted batch cannot be approved again. Read the exact status and reason. |
+| **Done** | Landed (verified) changes, in-progress or pending-verification work, historical approved-not-sent recommendations, dismissed items (marked **Dismissed**), and rejected items. Landed changes awaiting their 3-day outcome check show a countdown: **Result in N days**, **Result in N h**, or **Checking result**. |
 
 <Warning>
-  **Approved, not sent** is separate from **Done**. **Approved without execution** means no Meta write occurred. For production execution acceptance, every action in the batch needs a durable receipt and exact provider verification.
+  Appearing in **Done** does not mean every item landed in Meta. In-progress, rejected, dismissed, and historical **Approved, not sent** (**Approved without execution**) items all appear under **Done** with their quiet status label. For production execution acceptance, every action in the batch needs a durable receipt and exact provider verification.
 </Warning>
 
-Reviewers with `decide` permission can clear settled non-automation, non-undo items from **Stopped or failed** using **Dismiss** on a single item or **Dismiss all** when two or more eligible items are shown. Dismissing moves those items to **Done** marked **Dismissed**, makes no change in Meta, and records `batch.dismissed` while preserving the full history in **Audit log**. A dismissed item automatically resurfaces in **Stopped or failed** if new external drift or a later failure occurs.
+Reviewers with `decide` permission can clear settled non-automation, non-undo items from **Failed** using **Dismiss** on an individual item or **Dismiss all** in the tab bar when two or more dismissible items exist. Dismissing moves those items to **Done** marked **Dismissed**, makes no change in Meta, and records `batch.dismissed` while keeping the full history in **Audit log**. A dismissed item automatically resurfaces in **Failed** if new external drift or a later failure occurs.
 
 ## How do I find older actions?
 
-Inbox loads a bounded history alongside actions that need attention. Choose **Load older** below the list to continue through earlier history; repeat while the button remains available. Group counts cover the matching workspace actions, so a count can exceed the rows currently loaded. A partly loaded group does not mean its older actions were deleted.
+Inbox loads a bounded history alongside actions that need attention. Choose **Load older** below the list to continue through earlier history; repeat while the button remains available. Tab counts cover the matching workspace actions, so a count can exceed the rows currently loaded. A partly loaded tab does not mean its older actions were deleted.
 
 Confirm the workspace before paging. Loading history does not repeat a proposal, approve it or contact Meta. For a specific retained batch, you can also use the [Actions API](/api/actions) or [Audit](/actions/audit-log).
 
 ## Review the selected action
 
+Opening an item shows a single-column decision layout focused on what you need to decide:
+
+- **Proposed change:** the before-and-after change for the target (or what will be created). For a multi-action batch, review **The changes** and choose **Show reasons for each change** when available.
+- **Recent results:** captured metrics for the target when available.
+- **Plain-English explanation:** why approval is needed, the proposer's reasoning, and what happened. Raw internal codes and trailing `[pr-...]` execution tags are hidden from the main view.
+- **All details:** collapsed at the bottom of the page for full evidence, policy history, **Batch status**, **Action status**, receipt status, later outcome fields, and internal IDs.
+
 ### Batch status and action status
 
-The detail pane shows **Status**, reasoning, **Checks**, and **What happened**. For a batch, review **The changes** and choose **Show reasons for each change** when available. Expand **All details** for **Batch status**, **Action status**, receipt status and later outcome fields. Read both action and batch status, especially in a batch with multiple actions. One verified action does not prove that all actions in its batch completed or that recovery succeeded.
+Expand **All details** at the bottom of the page for **Batch status**, **Action status**, receipt status, and later outcome fields. Read both action and batch status, especially in a batch with multiple actions. One verified action does not prove that all actions in its batch completed or that recovery succeeded.
 
 ### What does a halted batch mean?
 
@@ -85,7 +90,7 @@ Expand **All details** to inspect the current disposition. It shows receipt stat
 
 ### Evidence and policy checks
 
-Read **Checks**, including the policy decision, reasons, and any unavailable dynamic fields. Open **Policy history** when available to inspect earlier evaluations. Executable work fails closed when a required provider or policy field is unknown. Historical suggest-only recommendations can disclose unavailable state because approval cannot execute them.
+Expand **All details** to inspect full policy checks—including the policy decision, reasons, and any unavailable dynamic fields—and open **Policy history** when available to inspect earlier evaluations. Executable work fails closed when a required provider or policy field is unknown. Historical suggest-only recommendations can disclose unavailable state because approval cannot execute them.
 
 The proposal's evidence must support its claims:
 
@@ -99,7 +104,7 @@ In Ask, policy-allowed agent proposals wait for the **Approve** button. A [Campa
 
 | Proposal scope | Result of approval |
 | --- | --- |
-| Historical **Suggest only** snapshot | Records **Approved without execution** in **Approved, not sent**. No Meta write occurs. |
+| Historical **Suggest only** snapshot | Records **Approved without execution** (shown under **Done** as **Approved, not sent**). No Meta write occurs. |
 | Pending **Ask** proposal for a supported action | Authorizes the batch and queues a fresh policy check before execution. It does not guarantee a successful provider write. |
 | Closed one-run measurement | Starts a diagnostic run that remains **Not Landed** and requires verified compensation. It is not general production execution. |
 

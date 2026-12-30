@@ -67,10 +67,11 @@ Plainrouter's built-in creative generation and rendering have been retired. Uplo
 | Protocol | `2026-07-28` discovery; legacy `initialize` clients remain supported |
 | Production credential | Workspace key sent as a bearer credential, or workspace-scoped OAuth execution token from client sign-in |
 | Account scope | A fixed set of selected workspaces per key, one workspace per call; use `workspace_id` for multi-workspace access. Signals reads use the selected workspace's Meta destination binding, while Actions and creative tools select an eligible owned account. Older bound keys retain their account restriction. |
+| Platform scope | **Meta ad accounts** only. Connected AI assistants, MCP clients, and API keys do not have access to Google Ads data or actions. |
 
 ### Which clients can connect?
 
-Clients can authenticate with a workspace key sent as a bearer credential, or sign in with OAuth. OAuth sign-in asks you to choose the Meta ad account and Read or Write access. Follow [Claude OAuth setup](/mcp/setup#connect-claude-with-oauth), or use [Claude Code key configuration](/mcp/setup#configure-claude-code-for-your-meta-ad-account) for scripted access.
+Clients can authenticate with a workspace key sent as a bearer credential, or sign in with OAuth. When approving an AI assistant connection (browser or device flow), Plainrouter displays each workspace with its current Agent mode (**Ask**, **Custom**, or **Full**) and lets you choose **None**, **Read**, or **Write** access per workspace in one connection (defaulting to **None**). Plainrouter shows verified Claude or ChatGPT branding only for plain `https://` callbacks on `claude.ai`, `claude.com`, or `chatgpt.com`, and identifies loopback callbacks as an app on your computer. Follow [Claude OAuth setup](/mcp/setup#connect-claude-with-oauth), or use [Claude Code key configuration](/mcp/setup#configure-claude-code-for-your-meta-ad-account) for scripted access.
 
 Custom clients should follow the [protocol and header requirements](/mcp/setup#which-mcp-protocol-should-my-client-use). Plainrouter does not issue an `Mcp-Session-Id`; authenticate each production tool request with the workspace credential.
 
@@ -79,7 +80,7 @@ Custom clients should follow the [protocol and header requirements](/mcp/setup#w
 On a paid ChatGPT plan with [developer mode](https://developers.openai.com/api/docs/guides/developer-mode):
 
 1. Enable developer mode and add `https://plainrouter.com/mcp` with **OAuth**.
-2. Sign in to Plainrouter and choose an active Meta ad account and **Read** or **Write** access.
+2. Sign in to Plainrouter, check each workspace's current Agent mode (**Ask**, **Custom**, or **Full**), and choose **None**, **Read**, or **Write** access per workspace (defaulting to **None**).
 3. Verify an authenticated read and confirm the returned workspace and selected Meta ad account. The [unauthenticated sandbox is retired](/api/sandbox).
 
 ## Access and approval
@@ -87,7 +88,7 @@ On a paid ChatGPT plan with [developer mode](https://developers.openai.com/api/d
 A workspace owner or member creates a key within their current role under **Settings → Workspace keys**. Start with **Read** for account, creative-library and [Actions record inspection](/mcp/tools#read-actions-and-policy). Previews and proposals require **Write** and their applicable grants. Older Read keys without `read-actions` need fresh authorization for those reads. [Choose a token tier](/mcp/workspace-tokens#access-tiers).
 
 <Note>
-  Plainrouter MCP accepts Workspace keys and workspace-scoped OAuth execution tokens from client sign-in. OAuth management credentials and Server secrets do not authenticate MCP tool calls.
+  Plainrouter MCP accepts Workspace keys and workspace-scoped OAuth execution tokens from client sign-in. OAuth management credentials and Server secrets do not authenticate MCP tool calls. Connected AI assistants, MCP clients, and API keys work with **Meta ad accounts** only—Google Ads data and actions are not available to AI assistants or API keys.
 </Note>
 
 Reads, diagnostics, and proposals have different effects. `get_signal_health` reads stored measurements; `get-creative-library` contacts Meta. The optional `verify_signal_ingestion` diagnostic writes an identity-free event and does not prove a real website arrival. Creative proposal calls write to Plainrouter; they do not directly create the Meta ad.

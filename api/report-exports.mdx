@@ -48,7 +48,11 @@ Journey, channel-cost and arrivals exports carry the shared [`coverage` block](/
 
 ## How do I page audit events?
 
-The audit read defaults to 100 events per page; `limit` accepts 1–500. Optional `from` and `to` dates bound the event time. Results are ordered by `sequence` and contain `data`, `next_cursor` and `note`. Continue with the returned `next_cursor` as `cursor`, preserving the workspace and time bounds; stop when it is null.
+`GET /api/v1/workspaces/{workspace}/admin/audit-events` defaults to 100 events per page; `limit` accepts 1–500. Optional `from` and `to` dates bound the event time. You can also filter by ad account with optional `ad_account` (the ad account's external ID, unlike `account_id` on reporting reads) and `platform` (`meta` or `google_ads`) query parameters. Results are ordered by `sequence` and contain `data`, `next_cursor` and `note`. Both `ad_account` and `platform` filters are bound into the encrypted pagination `cursor` (mismatched cursors are refused), so continue with the returned `next_cursor` as `cursor` while preserving the workspace, time bounds, and filters until `next_cursor` is null.
+
+Each exported event includes `ad_account: { platform, id } | null`, computed at export time outside the hashed fields. Filtered exports can contain gaps in `sequence` numbers, so use `GET /api/v1/workspaces/{workspace}/admin/audit-events/verify` to verify continuity across the workspace hash chain.
+
+API keys do not receive Google Ads audit rows: Workspace-key exports withhold Google Ads rows (`withheld: "google_ads"`, `redacted: true`), and filtering by `platform=google_ads` or a Google Ads account returns empty results for API keys.
 
 Exports include actor and event details and can contain visitor-linked or merchant-supplied identifiers. Keep them in controlled storage. Recognized credential assignments are redacted, and a changed event includes `redacted: true`. Redaction does not guarantee removal of every possible secret encoding or personal identifier.
 

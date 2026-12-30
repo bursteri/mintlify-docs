@@ -67,7 +67,14 @@ Use a stable, non-personal `event_id` for the logical purchase. You can use `Ide
 ```
 </ResponseExample>
 
-New-event acknowledgements include `warnings`. If you supply identity data without a valid consent capture time, read the [consent warning guidance](/api/conversions#why-is-the-consent-capture-time-invalid) before treating the event as linked. Duplicate acknowledgements retain the response shape shown above.
+New-event `202` acknowledgements include a `warnings` array (empty when no warning applies). Duplicate `200` acknowledgements retain the response shape shown above.
+
+| Warning code | Meaning |
+| --- | --- |
+| `consent_captured_at_invalid` | `visitor_id` or `user_data` was supplied without a parseable `consent.captured_at` timestamp. Read the [consent warning guidance](/api/conversions#why-is-the-consent-capture-time-invalid) before treating the event as linked. |
+| `null_character_removed` | Plainrouter stripped `U+0000` null characters from `value_data.contents`, `consent.source`, or `consent_mode.source`, and dropped any affected `click_ids` entry rather than rejecting the request with a `500` error. |
+
+For optional matching and attribution fields, `user_data` accepts up to 11 items (`max_items: 11`), including `state` (mapped to Meta `st`), and `click_ids` accepts up to 9 items (`max_items: 9`), including `oppref` (ChatGPT Ads, 30-day window).
 
 ## How do I verify the result?
 

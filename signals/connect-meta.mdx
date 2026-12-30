@@ -33,7 +33,7 @@ Signals reporting requires this workspace's account binding, an active Meta conn
 
 This reporting connection is separate from selecting a conversion destination. Connecting an ad account alone does not prove that a Pixel is configured or that conversions are being delivered.
 
-**Connections** has separate provider cards, including **Meta Ads**, **Stripe**, and **Google Ads**. For workspaces without an existing Google Ads connection, **Google Ads** appears as a muted **Coming soon** card (already-connected workspaces keep access). Google Ads account-spend access is separate from conversion delivery; a connected account alone does not configure a conversion destination. Stripe records [verified Checkout revenue](/signals/track-events#verify-stripe-checkout-settlement). Open **Signals** and use **Set up Signals** for a new installation or **Continue install** / **View install** to return to an existing one.
+**Connections** has separate provider cards, including **Meta Ads**, **Stripe**, **Shopify**, **Cal.com**, and **Google Ads**. For workspaces without an existing Google Ads connection, **Google Ads** appears as a muted **Coming soon** card (already-connected workspaces keep access). Google Ads account-spend access is separate from conversion delivery; a connected account alone does not configure a conversion destination. Stripe records [verified Checkout revenue](/signals/track-events#verify-stripe-checkout-settlement); see [Connect Shopify](#connect-shopify) and [Connect Cal.com](#connect-calcom) below for store and booking webhook setups. Open **Signals** and use **Set up Signals** for a new installation or **Continue install** / **View install** to return to an existing one.
 
 ### Who can connect or change an ad account?
 
@@ -113,7 +113,36 @@ After `ad_storage`, `ad_user_data`, and `ad_personalization` are all `granted`:
 
 If Meta's browser library is blocked, eligible server delivery can still continue. A missing browser event alone does not establish a server-delivery failure.
 
+For eligible Meta CAPI events, Plainrouter automatically derives and sends a per-workspace hashed visitor `external_id` alongside any declared `external_id` (deduplicated, unlinkable across workspaces, and omitted on opt-out, consent denial, or tombstone suppression), and maps normalized `state` to Meta `st` when supplied.
+
 For your own backend purchase integration, use a [Plainrouter SDK recipe](/sdk/recipes/meta-conversions) or the [REST API](/api/conversions). Choose one purchase owner: the public `signalq("track", ...)` command generates its own ID and cannot accept your backend's ID. Independent calls can create duplicate purchases. Use the [purchase ownership table and managed example](/signals/track-events#avoid-duplicate-meta-events) before combining senders.
+
+## Connect Shopify
+
+Connect a Shopify store to verify paid orders and refunds via signed webhooks under **Connections → Shopify → Connect your store**:
+
+1. Enter your store address (`your-store.myshopify.com`) and save it.
+2. In your Shopify admin under **Settings → Notifications → Webhooks**, create two **JSON** webhooks using API version `2026-10` and the copyable **Order payment** and **Refund create** URLs shown in Plainrouter.
+3. Copy Shopify's webhook signing key (**Your webhooks will be signed with**) into Plainrouter and save.
+4. Click **Send test** next to the **Order payment** webhook in Shopify to verify the connection status changes to **Connected**.
+
+<Warning>
+  **Send Shopify purchases to Meta** is **off by default** so Shopify's own Facebook & Instagram channel does not double-count purchases. Enable it only after turning off purchase sharing in Shopify.
+</Warning>
+
+**Visitor join key** (order linking) remains closed for new enablement; only workspaces that previously enabled it still see the control so they can switch it off.
+
+## Connect Cal.com
+
+Connect Cal.com to record booked calls as `Schedule` conversions using a signed webhook (not OAuth) under **Connections → Cal.com**:
+
+1. Ensure Signals is configured for the workspace, then click **Connect Cal.com** to generate a private webhook URL and one-time signing secret.
+2. In Cal.com, open **Settings → Developer → Webhooks → New**, paste the webhook URL and signing secret, and keep **Booking created** enabled.
+3. Run **Ping test** in Cal.com to verify the connection. You can use **Rotate secret** or **Disconnect** from the Cal.com card at any time.
+
+Each verified booking emits a `Schedule` conversion (`event_id: calcom:<booking uid>`) with hashed attendee email and first and last name. `Schedule` and `CompleteRegistration` Meta conversion counts appear on **Dashboard** and **Campaigns**.
+
+Cal.com bookings are sent to Meta only on **global-market** workspaces when the booker has an eligible global policy context with no opt-out or EU signal. EU workspaces and EU or opted-out contexts do not send Cal.com conversions to Meta.
 
 ## How do I verify Meta delivery?
 

@@ -66,40 +66,41 @@ You can identify the active DNS provider by checking where your domain's nameser
   <Step title="Open the DNS configuration">
     In Plainrouter, open **Signals → Install** and expand **Better accuracy: use your own subdomain**.
 
-    After confirming your label with **Use {label}**, Plainrouter displays the exact **Type**, **Name**, and **Target** for your CNAME record. If the record is still being prepared, refresh the screen after provisioning; do not invent a target.
+    After confirming your label with **Use {label}**, Plainrouter displays the exact **Type**, **Name**, and **Target** for your CNAME record. Plainrouter also automatically inspects your domain's nameservers to detect your DNS provider (**Cloudflare**, **GoDaddy**, **Hostinger**, **IONOS**, **Namecheap**, **Shopify**, **Squarespace**, **Wix**, or **Another provider**) and shows provider-specific instructions using the short relative record label (such as `t`) and that provider's field names. You can switch providers manually if needed, or click **Copy the steps for them** to hand off DNS setup to whoever manages your domain. If the record is still being prepared, refresh the screen after provisioning; do not invent a target.
   </Step>
   <Step title="Add the CNAME record">
-    In your DNS provider, create the CNAME using the collection domain as its name and the Plainrouter target as its value.
+    In your DNS provider, create the CNAME using the relative label (or full name if your provider requires it) and the Plainrouter target shown in the setup steps. On Cloudflare, set the proxy status to **DNS only** (grey cloud) so Cloudflare validates ownership and HTTPS cleanly.
 
     Enter only the hostname in the value field. Do not include `https://`, a path, or a trailing slash.
   </Step>
   <Step title="Save and validate">
     Save the CNAME and return to Plainrouter.
 
-    DNS propagation and HTTPS validation can take several minutes. Keep the CNAME in place, return to **Install**, and click **Check status** to retrieve the current result. DNS visibility alone does not prove that the collection hostname is active.
+    DNS propagation and HTTPS validation can take several minutes. Keep the CNAME in place, return to **Install**, and click **Check status** to retrieve the current result (and refresh stale or unknown DNS provider lookups). DNS visibility alone does not prove that the collection hostname is active.
   </Step>
 </Steps>
 
 ## Match your provider's fields
 
-DNS providers use different labels for the same fields:
+Plainrouter detects **Cloudflare**, **GoDaddy**, **Hostinger**, **IONOS**, **Namecheap**, **Shopify**, **Squarespace**, and **Wix** automatically from your domain's nameservers, with **Another provider** as a fallback, and adapts the field labels and short relative host label (such as `t`) for that provider. If you switch providers manually or use another DNS host, match these fields:
 
 | Plainrouter | Other common labels | What to enter |
 | --- | --- | --- |
 | **Type** | Record type | `CNAME` |
-| **Name** | Host, hostname, alias | The record name shown in Plainrouter |
+| **Name** | Host, hostname, alias | The short relative label (such as `t`) or record name shown in Plainrouter |
 | **Target** | Value, points to, content | The record value shown in Plainrouter |
 | TTL | Time to live | Use **Auto** or the provider default |
+| Proxy status (Cloudflare) | Proxy | **DNS only** |
 
 Some providers automatically append your root domain to the **Name** field. If entering `collect.example.com` produces `collect.example.com.example.com`, enter only the host portion, such as `collect`.
 
 <Tip>
-  Use the copy buttons beside the CNAME name and value in Plainrouter. This avoids typing mistakes.
+  Use the copy buttons beside the CNAME name and value in Plainrouter, or click **Copy the steps for them** to share complete provider-specific instructions with your DNS administrator.
 </Tip>
 
 ## Continue setup
 
-Cloudflare validates ownership and HTTPS after the CNAME points to Plainrouter. Plainrouter no longer polls the collection hostname in the background. On **Install**, click **Check status** after saving or correcting DNS; keeping the page open alone does not request a provider status check.
+Cloudflare validates ownership and HTTPS after the CNAME points to Plainrouter. Plainrouter does not poll the collection hostname in the background. On **Install**, click **Check status** after saving or correcting DNS; keeping the page open alone does not request a provider status check. **Check status** also refreshes stale or unknown DNS provider lookups.
 
 When the collection hostname is active, **Install tracking** updates your snippet URL from `https://cname.plainrouter.app/s/v4.js` to `https://<your-subdomain>/s/v4.js`. Replace the older snippet on your website with the updated snippet so traffic moves to your subdomain, and keep the CNAME in place after switching.
 

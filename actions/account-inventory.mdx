@@ -80,6 +80,8 @@ When `next_cursor` is non-null, repeat the same request with that value as `afte
 
 Objects include configured/effective status, hierarchy, available budget fields, sync timestamps and related Plainrouter receipt fields. Budget fields ending in `_minor` use Meta budget units for the account currency; unavailable values remain null. They are not universally ISO currency subunits. [Budget-unit reference](/api/actions#which-units-do-budget-requests-use).
 
+Ad rows also include a compact `review_feedback` field (`{ placement, text, read_at } | null`) for disapproved ads or ads with Meta delivery issues, so agents and dashboards can see why Meta flagged an ad (`null` when no review feedback is recorded).
+
 ## Read retained metrics and changes
 
 Call `get_inventory_metrics`:

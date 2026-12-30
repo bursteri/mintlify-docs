@@ -48,6 +48,20 @@ Continue by passing `pagination.next_cursor` as `cursor` with the same workspace
 
 **Position based** gives one touch all the credit, two touches half each, and three or more touches 40% to the first, 40% to the last and 20% across the middle. **First** or **last** gives all credit to that touch. **Linear** splits it equally. These are rules for allocating observed credit, not causal estimates or proof of incremental revenue.
 
+In Arrivals breakdowns, visits carrying the ChatGPT Ads click parameter (`oppref` / `chatgpt`) appear under **ChatGPT Ads** alongside Meta, Google Ads, TikTok, LinkedIn, Microsoft Ads, and Pinterest.
+
+## How are duplicate orders deduplicated?
+
+Conversion Journeys, CAC by channel, unfrozen monthly statements, and attribution records count each order (`order_id`) **once per workspace**, even if the same order arrives multiple times—such as a thank-you page reload or both a browser `Purchase` and a Stripe `order_created` event.
+
+When multiple hits share the same `order_id`, Plainrouter picks one winning row:
+
+- A hit with recorded touches beats one without touches.
+- Ties break by earliest conversion time, then lowest event ID.
+- Monetary value and currency always stay paired from that single winning row.
+
+Two limits apply: purchases submitted without an `order_id` still count per hit, and already-frozen monthly statements remain unchanged.
+
 ## Why do earned, appeared-in and Meta counts differ?
 
 **Appeared in** counts every conversion a channel touched. **Earned** is its share of those conversions, so earned can be fractional and is never higher than appeared in. Meta's claims cover **Purchases only**, while earned credit covers your selected conversion kinds. They can also use different currencies. Keep them separate instead of treating the two columns as the same denominator. Keep the returned `basis_note` and availability explanations with the numbers.

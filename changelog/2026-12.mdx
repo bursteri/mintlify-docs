@@ -1,10 +1,68 @@
 ---
 title: "December 2026"
-description: "Review DNS-free setup, Undo for landed ad changes, Automations track records, weekly Meta summaries, Inbox controls and security updates in December."
+description: "Review guided Shopify and Cal.com setup, DNS-free and 2-line banner installs, simpler Inbox approvals, Undo, Automations, and security updates in December."
 rss: true
 ---
 
 Customer-facing changes available in December. Read linked guides for prerequisites and verification.
+
+<Update label="December 25, 2026">
+  ## 90-day sign-in refresh
+
+  **Changed** · Plainrouter now asks you to sign in again with an email code or Google every 90 days. Daily activity does not extend that window, keeping long-lived browser sessions bounded automatically. [Manage account security](/reference/account-security).
+</Update>
+
+<Update label="December 24, 2026">
+  ## Guided DNS steps for your own tracking subdomain
+
+  **Added** · Setting up an own tracking subdomain now detects your DNS provider automatically—including Cloudflare, GoDaddy, Namecheap, Shopify, Squarespace, Wix, Hostinger and IONOS—and shows tailored CNAME instructions with a one-click button to copy the steps for someone else. [Configure DNS](/signals/configure-dns).
+
+  ## Team invitations expire after 7 days
+
+  **Changed** · Pending team invitations now expire after 7 days and show as **Expired** in Team settings, where you can resend them anytime to start a fresh window. Pending invites are also cancelled automatically if the person who sent them leaves the team. [Manage account security](/reference/account-security).
+
+  ## Export audit log history for one ad account
+
+  **Added** · You can now filter JSON audit log exports by a single ad account or platform instead of exporting the whole workspace, and each exported event includes its ad account reference. [Inspect the Audit log](/actions/audit-log).
+</Update>
+
+<Update label="December 23, 2026">
+  ## Shorter 2-line install snippet for sites with the cookie banner
+
+  **Added** · Workspaces using Plainrouter's cookie banner now install with a short 2-line snippet instead of a long inline script. The tracking script coordinates consent across Google, Meta, Microsoft Ads, TikTok, Pinterest and Microsoft Clarity, syncs consent choices across open browser tabs, clears leftover ad cookies after a decline or withdrawal, queues early `identify` and conversion calls while the page loads, and waits to count prerendered pages until a visitor actually opens them. Existing installs continue working with no changes needed. [Install tracking](/signals/install-pixel) and [review consent behavior](/consent/overview).
+
+  ## Simpler Inbox approvals and clearer AI assistant sign-in
+
+  **Changed** · Reviewing proposed ad changes in **Inbox** now uses a cleaner single-column layout showing recent performance context and plain-English explanations up front, with full technical evidence tucked under **All details**. When connecting Claude, ChatGPT or another OAuth assistant, you can now choose **None**, **Read** or **Write** access per workspace on one screen alongside each workspace's current Agent mode—and a 403 sign-in error affecting some browser sessions is fixed. [Review proposals](/actions/review-proposals) and [connect an AI agent](/mcp/setup).
+
+  ## Count each order once in Journeys
+
+  **Changed** · Conversion Journeys, cost per sale by channel, open monthly statements and attribution records now count each order ID once per workspace, even if a thank-you page reloads or both the browser and Stripe report the same order. [Read Conversion Journeys](/signals/conversion-journeys).
+
+  ## Stronger Meta match quality and ChatGPT Ads visit tracking
+
+  **Added** · Eligible Meta server events now automatically include a per-workspace hashed visitor ID alongside any declared `external_id`, and browser `identify` accepts optional name and address fields (hashed in the browser before leaving the page). Visits from **ChatGPT Ads** (`oppref`) are now recognized and shown under their own label in Arrivals breakdowns. [Track events](/signals/track-events) and [connect Meta](/signals/connect-meta).
+</Update>
+
+<Update label="December 20, 2026">
+  ## Guided Shopify store connection
+
+  **Added** · **Connections → Shopify** now walks through a four-step store setup with live test verification so you can confirm webhooks are working right away. **Send Shopify purchases to Meta** stays off by default so Shopify's own Facebook & Instagram sales channel does not double-count purchases—turn it on only after turning off purchase sharing in Shopify. [Connect Shopify](/signals/connect-meta).
+
+  ## Share install steps with your web person
+
+  **Added** · Workspace owners and admins can generate a private, read-only install link from **Install** to hand off snippet setup and platform `<head>` guides to a developer—complete with a **Check it's working** button—without granting Plainrouter account access. Turn the link off once setup is done. [Install tracking](/signals/install-pixel).
+
+  ## Cleaner Inbox tabs
+
+  **Changed** · **Inbox** is now organized into three calmer tabs—**Waiting**, **Failed** and **Done**—listed newest first so items needing your decision stay front and center. [Review proposals](/actions/review-proposals).
+</Update>
+
+<Update label="December 18, 2026">
+  ## Connect Cal.com to track booked calls
+
+  **Added** · Connect Cal.com from **Connections** using a signed webhook to record booked calls as `Schedule` conversions (sent to Meta on eligible global-market workspaces) and verify setup with a Ping test. Dashboard and Campaigns now also display Meta-reported `Schedule` and `CompleteRegistration` counts. [Connect Cal.com](/signals/connect-meta).
+</Update>
 
 <Update label="December 17, 2026">
   ## Start tracking right away without DNS

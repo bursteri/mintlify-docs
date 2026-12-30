@@ -66,7 +66,7 @@ Signals collects website arrivals and conversion events right away through Plain
   <Step title="Copy and paste your snippet">
     Choosing **Get my snippet** opens **Install tracking** with a ready snippet using `https://cname.plainrouter.app/s/v4.js`. Meta authorization and dataset selection are optional and do not gate installation or arrival collection.
 
-    Click **Copy snippet** and paste it directly before the closing `</head>` tag in your site-wide layout. If you enable Plainrouter's consent banner, place the snippet directly in `<head>` above any Google or Microsoft Ads (UET) tags rather than loading it through Google Tag Manager.
+    Click **Copy snippet** and paste it directly before the closing `</head>` tag in your site-wide layout. Sites with Plainrouter's cookie banner enabled get a compact **2-line snippet**; place it directly in `<head>` above any Google or Microsoft Ads (UET) tags rather than loading it through Google Tag Manager. If someone else manages your site, workspace owners and admins can click **Send to your web person** to share a private, read-only install link without granting Plainrouter account access.
   </Step>
   <Step title="Deploy and visit your site">
     Publish your site, then open a page in a new browser tab. The snippet sends one identity-free arrival before evaluating consent.
@@ -78,7 +78,7 @@ Signals collects website arrivals and conversion events right away through Plain
 </Steps>
 
 <Tip>
-  **Optional accuracy upgrade:** After verifying your first arrival, open **Better accuracy: use your own subdomain** in **Signals → Install** to point a subdomain you control (such as `t.example.com`) at Plainrouter. Using your own subdomain improves resilience against browser restrictions and ad blockers, and unlocks returning-visitor recognition and SaaS browser `identify`. See [Configure DNS and CNAME](/signals/configure-dns).
+  **Optional accuracy upgrade:** After verifying your first arrival, open **Better accuracy: use your own subdomain** in **Signals → Install** to point a subdomain you control (such as `t.example.com`) at Plainrouter. Plainrouter detects your DNS provider automatically (Cloudflare, GoDaddy, Namecheap, Shopify, Squarespace, Wix, Hostinger, or IONOS) and provides provider-specific setup steps you can copy. Using your own subdomain improves resilience against browser restrictions and ad blockers, and unlocks returning-visitor recognition and SaaS browser `identify`. See [Configure DNS and CNAME](/signals/configure-dns).
 </Tip>
 
 For server-side API, SDK, or CLI access, the workspace owner manages the Signals secret under **Signals → Delivery and verification → Server secret**. Follow [API secret rotation](/api/authentication#where-do-i-manage-the-signals-api-secret) to install and verify a replacement before confirming it. The secret is shown once. The browser snippet uses the publishable key and must never contain this secret.
