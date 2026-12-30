@@ -5,9 +5,17 @@ description: "Choose Ask, Custom or Full for agent proposals, configure action p
 
 Open **Settings → Agent rules** to choose how agents may act in the selected workspace. **Ask** waits for approval, **Custom** permits the actions you turn on, and **Full** permits admitted agent actions without a separate person approval for each change. Every mode keeps policy, authorization and provider-verification checks.
 
-Changing these settings requires current permission to update the workspace. Members with view access can inspect them. A Workspace key cannot change the workspace's agent mode. A listed permission does not enable an unavailable product operation.
+<iframe
+  className="w-full aspect-video"
+  src="https://www.youtube-nocookie.com/embed/M5ozYNmGJZM"
+  title="How Ask, Custom, and Full approval modes work for AI agents in Plainrouter"
+  frameBorder="0"
+  loading="lazy"
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+  allowFullScreen
+></iframe>
 
-The current dashboard labels the permission-based **Custom** mode **Auto**; its API value remains `auto`. In this guide, Custom refers to that same mode.
+Changing these settings requires current permission to update the workspace. Members with view access can inspect them. A Workspace key cannot change the workspace's agent mode. A listed permission does not enable an unavailable product operation.
 
 ## Execution mode
 
@@ -22,7 +30,7 @@ New workspaces default to Ask. Select a mode and choose **Save**. Custom's switc
 Agent undo requests (`actions.undo`) follow the workspace mode:
 
 - **Ask**: Wait in **Inbox** for a person with `decide` permission.
-- **Custom** (labeled **Auto** in Agent rules): Governed by **Undo → Undo changes** (`undo_changes`) alone, while Custom's budget-raise and launch-budget limits still apply when an undo raises a budget or activates a paused object.
+- **Custom**: Governed by **Undo → Undo changes** (`undo_changes`) alone, while Custom's budget-raise and launch-budget limits still apply when an undo raises a budget or activates a paused object.
 - **Full**: Admitted agent undos run automatically, but remain blocked by an execution kill switch, workspace pause, or external drift on the target.
 
 See [Undo a landed change](/actions/review-proposals#undo-a-landed-change) for supported undo actions and drift handling.
